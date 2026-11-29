@@ -114,7 +114,7 @@ export function buildPool({ prospects, boards = [], idp = [], custom, espnIds = 
   };
   for (const x of prospects) {
     const b = onBoard[boardKey(x.name)];
-    add({ id: x.id, name: x.name, pos: x.pos, school: x.school, color: x.color, img: x.img, x, cons: b?.cons ?? null, nfl: b?.nfl ?? x.boardRank ?? null, bgm: x.overall, ranks: b?.ranks });
+    add({ id: x.id, name: x.name, pos: x.pos, school: x.school, color: x.color, img: x.img, x, cons: b?.cons ?? null, nfl: x.projPick ?? b?.nfl ?? x.boardRank ?? null, bgm: x.overall, ranks: b?.ranks });
   }
   for (const r of ranked) {
     const pos = normPos(r.pos);
@@ -134,7 +134,8 @@ export function buildPool({ prospects, boards = [], idp = [], custom, espnIds = 
   // A late riser the rookie boards haven't listed yet slots in by projected NFL pick within the class,
   // just behind the listed player at that number, instead of falling behind every listed player.
   const byPick = prospects.filter((x) => x.projPick).sort((a, b) => a.projPick - b.projPick);
-  const riserRank = (p) => (p.x?.projPick <= RISER_MAX_PICK ? byPick.findIndex((x) => x.id === p.id) + 1.5 : null);
+  // (projPick is null for a player no board ranks, and null <= 100 is true in JS, so check it first.)
+  const riserRank = (p) => (p.x?.projPick != null && p.x.projPick <= RISER_MAX_PICK ? byPick.findIndex((x) => x.id === p.id) + 1.5 : null);
 
   // Players without the chosen ranking keep their place behind those who have one.
   const base = list.map((p, i) => ({ p, i }));

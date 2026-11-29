@@ -1151,7 +1151,7 @@ export default function MockDraft() {
       {summary && <DraftSummary league={league} summary={summary} onOpen={openProfile} />}
 
       <p className="muted small" style={{ marginTop: "1rem" }}>
-        Columns show each slot's original team; → means the pick was traded and shows the team that makes the selection. Pool: the graded {PROSPECT_CLASS} class (BGM Prospect Score) plus every player on the outside boards below. CONS blends them (superflex boards count fully in superflex leagues, 1QB boards in 1QB leagues); hover a CONS number to see each source. NFL is the NFL Mock Draft DB consensus big board, which also supplies the IDP pool. Click any player to open their prospect window.
+        Columns show each slot's original team; → means the pick was traded and shows the team that makes the selection. Pool: the graded {PROSPECT_CLASS} class (BGM Prospect Score) plus every player on the outside boards below. CONS blends them (superflex boards count fully in superflex leagues, 1QB boards in 1QB leagues); hover a CONS number to see each source. NFL is the projected NFL draft pick (median of four big boards and four recent mocks); defenders' NFL rank and the IDP pool come from the NFL Mock Draft DB consensus big board. Click any player to open their prospect window.
         <br />
         Boards:{" "}
         {BOARD_SOURCES.map((b, i) => (

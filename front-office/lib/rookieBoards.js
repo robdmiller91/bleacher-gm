@@ -3,16 +3,23 @@
 // the ones that can be read live (NFL Mock Draft Database daily, plus the newest Dynasty Nerds mock).
 
 // To add a newer article, point the url at it; live sources refresh on their own, snapshot-only
-// sources need their column in the CSV updated.
+// sources need their column in the CSV updated and `asOf` set to the date the list was read.
+// A snapshot more than STALE_DAYS old drops out of the consensus (see boardConsensus).
 export const BOARD_SOURCES = [
-  { key: "nflmdd", label: "NFL Mock Draft DB", sub: "Fantasy rookie rankings · 1QB", sf: false, live: true,
+  { key: "nflmdd", label: "NFL Mock Draft DB", sub: "Fantasy rookie rankings · 1QB", sf: false, live: true, asOf: "2026-11-01",
     url: "https://www.nflmockdraftdatabase.com/fantasy-rookie-rankings-2027" },
-  { key: "dn", label: "Dynasty Nerds", sub: "1QB rookie mock 3.0", sf: false, live: true, mock: true,
+  { key: "dn", label: "Dynasty Nerds", sub: "1QB rookie mock 3.0", sf: false, live: true, mock: true, asOf: "2026-11-01",
     url: "https://www.dynastynerds.com/mock/2027-1qb-rookie-mock-draft-3-0/" },
-  { key: "fbg", label: "Footballguys", sub: "SF big board v4.1 (Kashuba)", sf: true, live: false,
+  { key: "fbg", label: "Footballguys", sub: "SF big board v4.1 (Kashuba)", sf: true, live: false, asOf: "2026-10-28",
     url: "https://www.footballguys.com/article/2027-dynasty-rookie-rankings-big-board-v41" },
-  { key: "dlf", label: "DLF", sub: "SF rookie mock, round 1", sf: true, live: false, mock: true,
-    url: "https://dynastyleaguefootball.com/2026/10/16/2027-dynasty-1qb-rookie-mock-draft/" },
+  { key: "bb1", label: "The Big Board", sub: "1QB rookie rankings (27 Nov)", sf: false, live: false, asOf: "2026-11-27",
+    url: "https://www.thebigboard.gg/dynasty/rookie-rankings-2027" },
+  { key: "bbsf", label: "The Big Board", sub: "SF rookie rankings (27 Nov)", sf: true, live: false, asOf: "2026-11-27",
+    url: "https://www.thebigboard.gg/dynasty/rookie-rankings-2027" },
+  { key: "clutch", label: "Clutch Dynasty", sub: "SF rookie rankings (25 Nov)", sf: true, live: false, asOf: "2026-11-25",
+    url: "https://clutchdynastyco.com/rookie-rankings/2027/" },
+  { key: "ftp", label: "FantasyTrade Pro", sub: "SF rookie rankings (29 Nov)", sf: true, live: false, asOf: "2026-11-29",
+    url: "https://fantasytrade.pro/dynasty-rookie-rankings/" },
 ];
 // The NFL consensus big board: real-draft rank for everyone, and the source of the IDP pool.
 export const NFL_BOARD_URL = "https://www.nflmockdraftdatabase.com/big-boards/2027/consensus-big-board-2027";
@@ -81,22 +88,35 @@ export function mergeBoards(snapshot, live = {}, nflBoard = []) {
     }
   }
   for (const p of nflBoard) if (byKey[boardKey(p.name)]) byKey[boardKey(p.name)].nfl = p.rank;
-  return Object.values(byKey);
+  const out = Object.values(byKey);
+  // Which sources came in live this time, so boardConsensus treats them as current.
+  out.liveKeys = Object.keys(live).filter((k) => live[k]?.length);
+  return out;
 }
+
+// Lists older than this can't see late risers (Jackson Harris went from unranked to a top-10 rookie
+// pick in November), and a missing name counts as "below everyone listed", so they'd bury him.
+const STALE_DAYS = 21;
+const isFresh = (s, liveKeys = [], now = Date.now()) =>
+  liveKeys.includes(s.key) || !s.asOf || now - Date.parse(`${s.asOf}T00:00:00Z`) <= STALE_DAYS * 864e5;
 
 // One consensus order for the format. Sources built for the format count fully; the other format
 // counts half, and never for QBs, whose value swings the most between 1QB and superflex.
 // A player missing from a short list is assumed to rank below everyone on it.
+// Only current lists set the order; a player only the stale lists have still gets a place, behind
+// everyone a current list ranks. (If every list has gone stale, the stale lists set the order.)
 export function boardConsensus(rows, sf) {
   const len = {};
   for (const r of rows) for (const [k, v] of Object.entries(r.ranks)) len[k] = Math.max(len[k] || 0, v);
-  const scored = rows.map((r) => {
-    const present = Object.values(r.ranks);
-    if (!present.length) return { ...r, score: Infinity };
+  const fresh = BOARD_SOURCES.filter((s) => isFresh(s, rows.liveKeys));
+  const stale = BOARD_SOURCES.filter((s) => !fresh.includes(s));
+  const scoreWith = (r, sources) => {
+    const present = sources.map((s) => r.ranks[s.key]).filter((v) => v != null);
+    if (!present.length) return Infinity;
     const own = present.reduce((a, b) => a + b, 0) / present.length;
     let sum = 0;
     let w = 0;
-    for (const s of BOARD_SOURCES) {
+    for (const s of sources) {
       if (!len[s.key]) continue;
       const weight = s.sf === sf ? 1 : r.pos === "QB" ? 0 : 0.5;
       if (!weight) continue;
@@ -104,7 +124,11 @@ export function boardConsensus(rows, sf) {
       sum += rank * weight;
       w += weight;
     }
-    return { ...r, score: w ? sum / w : own };
+    return w ? sum / w : own;
+  };
+  const scored = rows.map((r) => {
+    const now = scoreWith(r, fresh);
+    return { ...r, score: now < Infinity ? now : 100000 + scoreWith(r, stale) };
   });
   return scored
     .filter((r) => r.score < Infinity)

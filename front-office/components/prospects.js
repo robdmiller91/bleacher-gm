@@ -865,7 +865,7 @@ const GENERAL_TERMS = [
   ["Breakout age", `Age on Sept 1 of the first season a player clears the position's dominator bar (${BREAKOUT_LABEL}).`],
   ["Draft age", "Age on draft day. \"est.\" means no birthdate was found, so 18.6 at the start of his first college season is assumed."],
   ["Speed score", "Weight × 200 ÷ (40 time)⁴. Rewards big players who run fast. Only counted when a verified 40 time exists."],
-  ["Projected pick", "The median of every source that ranks him: StickToTheModel, Tankathon, DraftTek, Pro Football Network and Jordan Reid's ESPN mock (18 Nov 2026). Ties move to the next open pick."],
+  ["Projected pick", "The median of every source that ranks him: the StickToTheModel, Tankathon, DraftTek and Pro Football Network big boards, plus his average pick across four recent first-round mocks (Jordan Reid/ESPN 18 Nov, DraftBlaster 24 Nov, Walter Football 25 Nov, Dynasty Nerds 27 Nov; a mock that leaves him out of round 1 counts as pick 40). Boards read 29 Nov 2026. Ties move to the next open pick."],
   ["Projected round", "Projected pick 1–32 = Round 1, 33–64 = Round 2, 65–100 = Round 3, 101–175 = Rounds 4–5, later = Rounds 6–7."],
   ["Early production", "How often past players at the position, drafted in the same pick range from 2018 on, finished top 24 in full PPR in their first and second NFL seasons. The team does not change these rates."],
   ["NFL outcome", "Best full-PPR positional finish in the draft year and the three seasons after: QB1/RB1/WR1/TE1 = top 12, 2 = top 24, 3 = top 36. \"Too early\" means the four-year window hasn't closed."],
@@ -910,7 +910,7 @@ export function GlossaryView({ pos }) {
       })}
       <div className="card small muted">
         <b style={{ color: "var(--text)" }}>Sources.</b> College stats and team totals: ESPN's public stats pages. Birthdates: Wikipedia and Wikidata ({PROSPECT_CLASS} class) and nflverse (past classes).
-        Projected picks: the median of StickToTheModel, Tankathon, DraftTek and Pro Football Network boards and Jordan Reid's ESPN mock draft (all read 18 Nov 2026). Draft picks, combine 40s and NFL fantasy finishes: nflverse (CC BY 4.0).
+        Projected picks: the median of the StickToTheModel, Tankathon, DraftTek and Pro Football Network boards (read 29 Nov 2026) and an average of four first-round mocks (Jordan Reid/ESPN, DraftBlaster, Walter Football, Dynasty Nerds). Draft picks, combine 40s and NFL fantasy finishes: nflverse (CC BY 4.0).
         Not included: PFF charting stats (missed tackles, yards after contact, route data) and conference-strength adjustments, which aren't in free data.
       </div>
     </div>
