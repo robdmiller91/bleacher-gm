@@ -4,9 +4,10 @@
 
 // To add a newer article, point the url at it; live sources refresh on their own, snapshot-only
 // sources need their column in the CSV updated and `asOf` set to the date the list was read.
-// A snapshot more than STALE_DAYS old drops out of the consensus (see boardConsensus).
+// A list more than STALE_DAYS old drops out of the consensus (see boardConsensus). Reading a list live
+// only makes it current when the page itself updates (`daily`); the Dynasty Nerds mock is one fixed article.
 export const BOARD_SOURCES = [
-  { key: "nflmdd", label: "NFL Mock Draft DB", sub: "Fantasy rookie rankings · 1QB", sf: false, live: true, asOf: "2026-11-01",
+  { key: "nflmdd", label: "NFL Mock Draft DB", sub: "Fantasy rookie rankings · 1QB", sf: false, live: true, daily: true, asOf: "2026-11-01",
     url: "https://www.nflmockdraftdatabase.com/fantasy-rookie-rankings-2027" },
   { key: "dn", label: "Dynasty Nerds", sub: "1QB rookie mock 3.0", sf: false, live: true, mock: true, asOf: "2026-11-01",
     url: "https://www.dynastynerds.com/mock/2027-1qb-rookie-mock-draft-3-0/" },
@@ -20,6 +21,10 @@ export const BOARD_SOURCES = [
     url: "https://clutchdynastyco.com/rookie-rankings/2027/" },
   { key: "ftp", label: "FantasyTrade Pro", sub: "SF rookie rankings (29 Nov)", sf: true, live: false, asOf: "2026-11-29",
     url: "https://fantasytrade.pro/dynasty-rookie-rankings/" },
+  // Labelled 1QB on the site, but it prices QBs like a superflex board (five in round 1, Mestemaker
+  // 1.02), so it counts as SF here: in 1QB leagues its QB picks are ignored and the rest count half.
+  { key: "dw", label: "Dynasty Wolf", sub: "Rookie mock, 2 rounds (29 Nov)", sf: true, live: false, mock: true, asOf: "2026-11-29",
+    url: "https://dynastywolf.com/2027-dynasty-rookie-mock-draft" },
 ];
 // The NFL consensus big board: real-draft rank for everyone, and the source of the IDP pool.
 export const NFL_BOARD_URL = "https://www.nflmockdraftdatabase.com/big-boards/2027/consensus-big-board-2027";
@@ -98,11 +103,13 @@ export function mergeBoards(snapshot, live = {}, nflBoard = []) {
 // pick in November), and a missing name counts as "below everyone listed", so they'd bury him.
 const STALE_DAYS = 21;
 const isFresh = (s, liveKeys = [], now = Date.now()) =>
-  liveKeys.includes(s.key) || !s.asOf || now - Date.parse(`${s.asOf}T00:00:00Z`) <= STALE_DAYS * 864e5;
+  (s.daily && liveKeys.includes(s.key)) || !s.asOf || now - Date.parse(`${s.asOf}T00:00:00Z`) <= STALE_DAYS * 864e5;
 
 // One consensus order for the format. Sources built for the format count fully; the other format
 // counts half, and never for QBs, whose value swings the most between 1QB and superflex.
-// A player missing from a short list is assumed to rank below everyone on it.
+// A player missing from a short list is assumed to rank below everyone on it, unless most of the
+// current lists rank him: then the gap is an omission, not a verdict, and is skipped. (The Big Board
+// leaves out both Jackson Harris and Reed Harris; three other lists have Jackson top 8.)
 // Only current lists set the order; a player only the stale lists have still gets a place, behind
 // everyone a current list ranks. (If every list has gone stale, the stale lists set the order.)
 export function boardConsensus(rows, sf) {
@@ -114,10 +121,12 @@ export function boardConsensus(rows, sf) {
     const present = sources.map((s) => r.ranks[s.key]).filter((v) => v != null);
     if (!present.length) return Infinity;
     const own = present.reduce((a, b) => a + b, 0) / present.length;
+    const listed = sources.filter((s) => len[s.key]);
+    const onMost = present.length * 2 > listed.length;
     let sum = 0;
     let w = 0;
-    for (const s of sources) {
-      if (!len[s.key]) continue;
+    for (const s of listed) {
+      if (onMost && r.ranks[s.key] == null) continue;
       const weight = s.sf === sf ? 1 : r.pos === "QB" ? 0 : 0.5;
       if (!weight) continue;
       const rank = r.ranks[s.key] ?? Math.max(len[s.key] + 1, own);
