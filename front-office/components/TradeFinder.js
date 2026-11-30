@@ -179,10 +179,24 @@ export default function TradeFinder({ data, me, give, get, leagueQuery, onLoad, 
     () => Object.values(data.players).filter((p) => p.value > 0 && p.owner != null).sort((a, b) => b.value - a.value),
     [data],
   );
+  // Search covers every rostered player and every pick. Pick labels repeat ("2027 2nd"), so each pick's
+  // entry also names its slot and owner to keep it unique.
+  const teamName = (rid) => data.teams.find((t) => t.rosterId === rid)?.name || "";
+  const options = useMemo(
+    () => [
+      ...players.map((p) => ({ id: p.id, value: p.name, sub: `${p.pos} · ${teamName(p.owner)}` })),
+      ...data.picks
+        .filter((k) => k.owner != null)
+        .sort((a, b) => a.season - b.season || a.round - b.round || (a.slot ?? 99) - (b.slot ?? 99))
+        .map((k) => ({ id: k.id, value: `${k.label}${k.slotLabel ? ` (${k.slotLabel})` : ""} · ${teamName(k.owner)}`, sub: `Pick · ${fmt(k.value)}` })),
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [players, data],
+  );
   const pick = (name) => {
     setSearch(name);
-    const p = players.find((x) => x.name.toLowerCase() === name.toLowerCase());
-    if (p) setFocusId(p.id);
+    const o = options.find((x) => x.value.toLowerCase() === name.toLowerCase());
+    if (o) setFocusId(o.id);
   };
   const ownerName = focus?.owner === me ? "you" : data.teams.find((t) => t.rosterId === focus?.owner)?.name;
   const marketPrice = useMemo(() => {
@@ -208,17 +222,17 @@ export default function TradeFinder({ data, me, give, get, leagueQuery, onLoad, 
         <input
           className="input tf-search"
           list="tf-players"
-          placeholder="Any rostered player…"
+          placeholder="Any player or pick, e.g. 2027 1st…"
           value={search}
           onChange={(e) => pick(e.target.value)}
         />
         <datalist id="tf-players">
-          {players.map((p) => <option key={p.id} value={p.name}>{`${p.pos} · ${data.teams.find((t) => t.rosterId === p.owner)?.name || ""}`}</option>)}
+          {options.map((o) => <option key={o.id} value={o.value}>{o.sub}</option>)}
         </datalist>
         {(focus || search) && <button className="btn tf-clear" onClick={clear}>Clear</button>}
       </div>
 
-      {!focus && <div className="empty muted">Pick a player above, or add players or picks to the calculator, to see recent trades and ideas.</div>}
+      {!focus && <div className="empty muted">Pick a player or pick above (type a year like 2027 for picks), or add players or picks to the calculator, to see recent trades and ideas.</div>}
 
       {focus && (
         <>
