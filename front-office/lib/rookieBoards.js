@@ -122,10 +122,37 @@ export function boardConsensus(rows, sf) {
   for (const r of rows) for (const [k, v] of Object.entries(r.ranks)) len[k] = Math.max(len[k] || 0, v);
   const fresh = BOARD_SOURCES.filter((s) => isFresh(s, rows.liveKeys));
   const stale = BOARD_SOURCES.filter((s) => !fresh.includes(s));
+  // A list for the other format puts a different number of QBs ahead of everyone else (a superflex
+  // board has 6-8 QBs in its top 25, a 1QB board one or two), so its rank for a non-QB is translated:
+  // drop the QBs that list has ahead of him, then add back as many as this format's lists take by then.
+  // Without it, Trey'Dez Green (9th on the current 1QB lists) fell to 12th in a 1QB mock.
+  const qbsAhead = {};
+  const curve = {};
+  for (const s of BOARD_SOURCES) {
+    const order = rows.filter((r) => r.ranks[s.key] != null).sort((a, b) => a.ranks[s.key] - b.ranks[s.key]);
+    let q = 0;
+    qbsAhead[s.key] = {};
+    curve[s.key] = [0];
+    for (const r of order) {
+      qbsAhead[s.key][r.key] = q;
+      if (r.pos === "QB") q++;
+      else curve[s.key].push(q);
+    }
+  }
+  const ownLists = (sources) => sources.filter((s) => s.sf === sf && curve[s.key].length > 1);
+  const qbsBy = (n, lists) =>
+    lists.reduce((t, s) => t + curve[s.key][Math.min(Math.round(n), curve[s.key].length - 1)], 0) / lists.length;
+  const translate = (r, s, own) => {
+    const rank = r.ranks[s.key];
+    if (s.sf === sf || r.pos === "QB" || !own.length) return rank;
+    const n = rank - qbsAhead[s.key][r.key];
+    return n + qbsBy(n, own);
+  };
   const scoreWith = (r, sources) => {
+    const own = ownLists(sources);
     const present = sources.map((s) => r.ranks[s.key]).filter((v) => v != null);
     if (!present.length) return Infinity;
-    const own = present.reduce((a, b) => a + b, 0) / present.length;
+    const avg = present.reduce((a, b) => a + b, 0) / present.length;
     const listed = sources.filter((s) => len[s.key]);
     const onMost = present.length * 2 > listed.length;
     let sum = 0;
@@ -134,11 +161,11 @@ export function boardConsensus(rows, sf) {
       if (onMost && r.ranks[s.key] == null) continue;
       const weight = s.sf === sf ? 1 : r.pos === "QB" ? 0 : 0.5;
       if (!weight) continue;
-      const rank = r.ranks[s.key] ?? Math.max(len[s.key] + 1, own);
+      const rank = r.ranks[s.key] != null ? translate(r, s, own) : Math.max(len[s.key] + 1, avg);
       sum += rank * weight;
       w += weight;
     }
-    return w ? sum / w : own;
+    return w ? sum / w : avg;
   };
   const scored = rows.map((r) => {
     const now = scoreWith(r, fresh);

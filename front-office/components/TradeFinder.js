@@ -6,6 +6,10 @@ import { PickIcon } from "./assets";
 import { fmt } from "@/lib/model";
 import { fetchMarketTrades, focusOf, formatDistance, involves, pickValues, suggestTrades, valueTrade } from "@/lib/tradeFinder";
 
+// Every side that didn't get the focus asset got only picks (or only players).
+const otherSidesAre = (t, focus, kind) =>
+  t.sides.filter((s) => !involves({ sides: [s] }, focus)).every((s) => s.assets.every((a) => (a.type === "pick") === (kind === "pick")));
+
 const SOURCE = { league: "Your league", network: "Leaguemate's league", market: "FantasyCalc" };
 
 function ago(ms) {
@@ -109,6 +113,8 @@ export default function TradeFinder({ data, me, give, get, leagueQuery, onLoad, 
   const [focusId, setFocusId] = useState(null);
   const [search, setSearch] = useState("");
   const [onlyFormat, setOnlyFormat] = useState(false);
+  // What comes back for the focus asset: anything, picks only or players only.
+  const [only, setOnly] = useState(null);
   const [shown, setShown] = useState(8);
 
   // Sleeper trades come from our server (it scans many leagues and caches); FantasyCalc's feed is
@@ -149,6 +155,7 @@ export default function TradeFinder({ data, me, give, get, leagueQuery, onLoad, 
     setFocusId(null);
     setSearch("");
     setOnlyFormat(false);
+    setOnly(null);
     setShown(8);
   };
 
@@ -159,14 +166,14 @@ export default function TradeFinder({ data, me, give, get, leagueQuery, onLoad, 
   const trades = useMemo(() => {
     if (!feed?.trades || !focus) return [];
     return feed.trades
-      .filter((t) => involves(t, focus) && (!onlyFormat || formatDistance(t.format, mine) === 0))
+      .filter((t) => involves(t, focus) && (!onlyFormat || formatDistance(t.format, mine) === 0) && (!only || otherSidesAre(t, focus, only)))
       // Your league's trades first, then the closest formats, newest first.
       .sort((a, b) => (b.source === "league") - (a.source === "league") || formatDistance(a.format, mine) - formatDistance(b.format, mine) || b.date - a.date)
       .map((t) => valueTrade(t, data, pv));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [feed, focus, onlyFormat, data, pv]);
+  }, [feed, focus, onlyFormat, only, data, pv]);
 
-  const ideas = useMemo(() => suggestTrades(data, me, focus), [data, me, focus]);
+  const ideas = useMemo(() => suggestTrades(data, me, focus, { only }), [data, me, focus, only]);
 
   const players = useMemo(
     () => Object.values(data.players).filter((p) => p.value > 0 && p.owner != null).sort((a, b) => b.value - a.value),
@@ -224,13 +231,20 @@ export default function TradeFinder({ data, me, give, get, leagueQuery, onLoad, 
             </div>
           </div>
 
+          <div className="tf-pick">
+            <span className="muted small">{focus.owner === me ? "Get back" : "Offer"}</span>
+            {[[null, "Anything"], ["pick", "Picks only"], ["player", "Players only"]].map(([k, label]) => (
+              <button key={label} className={`px-chip${only === k ? " on" : ""}`} onClick={() => { setOnly(k); setShown(8); }}>{label}</button>
+            ))}
+          </div>
+
           <div className="tf-cols">
             <section>
               <div className="tf-col-head">
                 <h4>Trade ideas</h4>
                 <span className="muted small">{focus.owner === me ? `What teams could send for ${focus.label}` : `What you could offer ${ownerName}`}</span>
               </div>
-              {ideas.length === 0 && <div className="muted small">No packages of up to three pieces land within about 10% of this value.</div>}
+              {ideas.length === 0 && <div className="muted small">No packages of up to three {only === "pick" ? "picks" : only === "player" ? "players" : "pieces"} land within about 10% of this value.</div>}
               {ideas.map((s, i) => <Idea key={i} s={s} onLoad={onLoad} onOpen={onOpen} />)}
             </section>
 
@@ -242,7 +256,7 @@ export default function TradeFinder({ data, me, give, get, leagueQuery, onLoad, 
               <div className="muted small">Searched {feed ? feed.trades.length : 0} recent trades: {sourceNote}</div>
               {!feed && <div className="skeleton" style={{ height: 220 }} />}
               {feed && trades.length === 0 && (
-                <div className="muted small">{loading ? `No trades with ${focus.label} yet. Still loading…` : `No trades with ${focus.label} in this pool. Lesser-traded players can come up empty.`}</div>
+                <div className="muted small">{loading ? `No trades with ${focus.label} yet. Still loading…` : `No trades with ${focus.label}${only ? ` for ${only === "pick" ? "picks" : "players"} only` : ""} in this pool. Lesser-traded players can come up empty.`}</div>
               )}
               {trades.slice(0, shown).map((t) => <TradeCard key={t.id} t={t} focusId={focus.id} mine={mine} onOpen={onOpen} />)}
               {trades.length > shown && <button className="btn" onClick={() => setShown((n) => n + 8)}>Show more ({trades.length - shown})</button>}

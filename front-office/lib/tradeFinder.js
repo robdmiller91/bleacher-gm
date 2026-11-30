@@ -97,25 +97,27 @@ function packages(pool, target, fit) {
 // Trade ideas for the focus asset. If you own it: what each team could send for it, favoring teams
 // weak at that position and returns that fill your weak spots. If someone else owns it: what you
 // could offer, favoring pieces at positions you're deep in and they're thin at.
-export function suggestTrades(data, me, focus, { perTeam = 1, limit = 6 } = {}) {
+// `only` ("pick" or "player") limits the other side of the deal to that kind of asset.
+export function suggestTrades(data, me, focus, { perTeam = 1, limit = 6, only = null } = {}) {
   if (!focus || !focus.value || focus.owner == null) return [];
   const n = data.teams.length;
   const team = (rid) => data.teams.find((t) => t.rosterId === rid);
   const mine = team(me);
   const out = [];
+  const kind = (a) => !only || a.kind === only;
   if (focus.owner === me) {
     for (const t of data.teams) {
       if (t.rosterId === me) continue;
       const theirNeed = focus.kind === "player" ? need(t, focus.pos, n) : t.window === "Rebuilding" ? 0.8 : 0.3;
       const fit = (pkg) => theirNeed * 0.6 + pkg.reduce((s, a) => s + (a.kind === "player" ? need(mine, a.pos, n) : 0.4), 0) / pkg.length * 0.6;
-      packages(assetsOf(data, t.rosterId), focus.value, fit)
+      packages(assetsOf(data, t.rosterId).filter(kind), focus.value, fit)
         .slice(0, perTeam)
         .forEach((p) => out.push({ partner: t.rosterId, partnerName: t.name, give: [focus], get: p.pkg, total: p.total, score: p.score, why: whyAway(focus, t, p.pkg, mine, n) }));
     }
   } else {
     const t = team(focus.owner);
     if (!t) return [];
-    const myPool = assetsOf(data, me).filter((a) => a.id !== focus.id);
+    const myPool = assetsOf(data, me).filter((a) => a.id !== focus.id && kind(a));
     // Spare parts: positions where you're strong and they're weak.
     const fit = (pkg) => pkg.reduce((s, a) => s + (a.kind === "player" ? (1 - need(mine, a.pos, n)) * 0.5 + need(t, a.pos, n) * 0.5 : t.window === "Rebuilding" ? 0.7 : 0.4), 0) / pkg.length;
     packages(myPool, focus.value, fit)
