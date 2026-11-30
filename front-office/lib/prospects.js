@@ -640,15 +640,35 @@ function attachComps(list, history) {
   }
 }
 
+// Movement since the last data refresh, from the snapshot in prospect_moves_<year>.csv (each prospect's
+// Overall and class rank as they stood then). Display only: the score itself doesn't use it.
+// Before refreshing stats or boards, write the current numbers to that file so the next refresh has a baseline.
+export function attachMoves(prospects, rows) {
+  const before = Object.fromEntries(rows.filter((r) => r.Player).map((r) => [slug(r.Player), r]));
+  const asOf = rows.find((r) => r["As Of"])?.["As Of"] || null;
+  for (const x of prospects) {
+    const b = before[x.id];
+    if (!asOf) x.move = null;
+    else if (!b) x.move = { asOf, isNew: true };
+    else {
+      const rank = num(b.Rank);
+      const overall = num(b.Overall);
+      x.move = { asOf, rank, overall, dRank: rank - x.rank, dOverall: Math.round((x.overall - overall) * 10) / 10 };
+    }
+  }
+}
+
 export async function loadProspectData() {
   const get = (f) => fetch(`/data/${f}`).then((r) => (r.ok ? r.text() : "")).then(parseCsv);
-  const [bio, seasons, hits, histBio, histSeasons, espn, mockRows, earlyRows, consensusRows] = await Promise.all([
+  const [bio, seasons, hits, histBio, histSeasons, espn, mockRows, earlyRows, consensusRows, moveRows] = await Promise.all([
     get(`prospects_${PROSPECT_CLASS}.csv`), get("prospect_seasons.csv"), get("prospect_hit_rates.csv"),
     get("prospect_history.csv"), get("prospect_history_seasons.csv"), get("espn_ids.csv"),
     get(`mock_picks_${PROSPECT_CLASS}.csv`), get("prospect_early_rates.csv"), get(`draft_consensus_${PROSPECT_CLASS}.csv`),
+    get(`prospect_moves_${PROSPECT_CLASS}.csv`),
   ]);
   const { prospects, history } = buildAll(bio, seasons, histBio, histSeasons, Date.now(), mockRows, consensusRows);
   for (const x of prospects) x.early = earlyOutlook(x.pos, x.projPick, earlyRows);
+  attachMoves(prospects, moveRows);
   // Prospects (and past picks without a Sleeper headshot) show their ESPN college headshot and link to the profile.
   const espnIds = Object.fromEntries(espn.map((r) => [slug(r.Player), (r["ESPN Id"] || "").trim()]));
   for (const x of [...prospects, ...history.filter((y) => !y.img)]) {

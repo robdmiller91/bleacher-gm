@@ -21,10 +21,15 @@ export const BOARD_SOURCES = [
     url: "https://clutchdynastyco.com/rookie-rankings/2027/" },
   { key: "ftp", label: "FantasyTrade Pro", sub: "SF rookie rankings (29 Nov)", sf: true, live: false, asOf: "2026-11-29",
     url: "https://fantasytrade.pro/dynasty-rookie-rankings/" },
-  // Labelled 1QB on the site, but it prices QBs like a superflex board (five in round 1, Mestemaker
-  // 1.02), so it counts as SF here: in 1QB leagues its QB picks are ignored and the rest count half.
-  { key: "dw", label: "Dynasty Wolf", sub: "Rookie mock, 2 rounds (29 Nov)", sf: true, live: false, mock: true, asOf: "2026-11-29",
+  // A 1QB mock by its own label, though it takes QBs early (five in round 1, Mestemaker 1.02). Counted
+  // as 1QB so 1QB drafts have a current QB view beyond The Big Board, which has no QB in its top 12.
+  { key: "dw", label: "Dynasty Wolf", sub: "1QB rookie mock, 2 rounds (29 Nov)", sf: false, live: false, mock: true, asOf: "2026-11-29",
     url: "https://dynastywolf.com/2027-dynasty-rookie-mock-draft" },
+  { key: "rb", label: "RotoBaller", sub: "1QB rookie mock, 2 rounds (18 Nov)", sf: false, live: false, mock: true, asOf: "2026-11-18",
+    url: "https://www.rotoballer.com/2027-fantasy-football-rookie-mock-draft-1qb/1995740" },
+  // Built for superflex with TE premium, so its tight ends go a little earlier than a plain SF board's.
+  { key: "dnsf", label: "Dynasty Nerds", sub: "SF/TEP rookie mock 4.0, 4 rounds (24 Nov)", sf: true, live: false, mock: true, asOf: "2026-11-24",
+    url: "https://www.dynastynerds.com/mock/2027-superflex-rookie-mock-draft-4-0/" },
 ];
 // The NFL consensus big board: real-draft rank for everyone, and the source of the IDP pool.
 export const NFL_BOARD_URL = "https://www.nflmockdraftdatabase.com/big-boards/2027/consensus-big-board-2027";
@@ -58,7 +63,7 @@ export function parseDynastyNerds(html) {
 }
 
 // Nicknames some boards use in place of the given name.
-const ALIAS = { "daylan smothers": "hollywood smothers", "deshaun bishop": "desean bishop" };
+const ALIAS = { "daylan smothers": "hollywood smothers", "deshaun bishop": "desean bishop", "jaheim white": "jahiem white" };
 const SUFFIX = /\b(jr|sr|ii|iii|iv|v)\b\.?/g;
 // Name key that survives "Mark Fletcher" vs "Mark Fletcher Jr." and "C.J." vs "CJ".
 export const boardKey = (name) => {

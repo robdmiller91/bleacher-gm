@@ -114,7 +114,7 @@ function BoardTile({ x, featured, onOpen }) {
     <button className={`px-tile${featured ? " featured" : ""}`} onClick={() => onOpen(x.id)}>
       <div className="px-tile-head" style={{ "--t": x.tier.color }}>
         <span>{shortName(x.name)}</span>
-        <b>{x.overall.toFixed(1)}</b>
+        <b>{x.overall.toFixed(1)}{!isPast(x) && <MoveBadge x={x} mini />}</b>
       </div>
       <div className="px-tile-body" style={{ "--s": x.color }}>
         <span className="px-tile-slot">{x.slot}</span>
@@ -185,6 +185,23 @@ function NflComp({ c, onOpen }) {
   );
 }
 
+// Movement since the last data refresh (see attachMoves in lib/prospects.js): class rank places gained
+// or lost, with the Overall change in the tooltip.
+const moveDate = (m) => new Date(`${m.asOf}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+export function MoveBadge({ x, mini }) {
+  const m = x.move;
+  if (!m) return mini ? null : <span className="muted">—</span>;
+  if (m.isNew) return mini ? null : <span className="px-move new" title={`Added to the board after ${moveDate(m)}`}>New</span>;
+  if (mini && !m.dRank) return null;
+  const dir = m.dRank > 0 ? "up" : m.dRank < 0 ? "down" : "flat";
+  const title = `Since ${moveDate(m)}: class rank ${m.rank} → ${x.rank}, Overall ${m.overall.toFixed(1)} → ${x.overall.toFixed(1)} (${m.dOverall >= 0 ? "+" : ""}${m.dOverall.toFixed(1)})`;
+  return (
+    <span className={`px-move ${dir}${mini ? " mini" : ""}`} title={title}>
+      {dir === "up" ? `▲${m.dRank}` : dir === "down" ? `▼${-m.dRank}` : "–"}
+    </span>
+  );
+}
+
 const COL = {
   pos: { key: "posRank", label: "Pos", get: (x) => x.posRank, show: (x) => <b style={{ color: `var(--${x.pos.toLowerCase()})` }}>{x.pos}{x.posRank}</b>, asc: true },
   classRk: { key: "posRank", label: "Class Rk", get: (x) => x.posRank, show: (x) => x.posRank, asc: true },
@@ -192,6 +209,8 @@ const COL = {
   classTier: { key: "classTier", label: "Class Tier", get: (x) => x.classTier, show: (x) => x.classTier, asc: true },
   z: { key: "z", label: "Z-Score", get: (x) => x.z, show: (x) => <b className="px-num px-green">{x.z.toFixed(2)}</b> },
   overall: { key: "overall", label: "Overall", get: (x) => x.overall, show: (x) => <b className="px-num px-green">{x.overall.toFixed(1)}</b> },
+  // Sorting on it (high first) lists the biggest risers since the last refresh.
+  move: { key: "move", label: "Move", get: (x) => (x.move && !x.move.isNew ? x.move.dRank : null), show: (x) => <MoveBadge x={x} /> },
   grade: { key: "grade", label: "Grade", get: (x) => x.grade, show: (x) => <span className="px-green" style={{ fontWeight: 600 }}>{x.grade.toFixed(2)}</span> },
   type: { key: "build", label: "Type", get: (x) => x.build, show: (x) => x.build },
   archetype: { key: "archetype", label: "Archetype", get: (x) => x.archetype, show: (x) => x.archetype },
@@ -218,9 +237,9 @@ const COMPACT = {
   archetype: { key: "archetype", label: "Archetype", get: (x) => x.archetype, show: (x) => <span className="px-profile">{x.archetype}</span> },
   type: { key: "build", label: "Type", get: (x) => x.build, show: (x) => <span className="px-profile">{x.build}</span> },
 };
-const SHEET_COLS = [COL.pos, COL.tier, COL.classTier, COL.z, COL.overall, COL.grade, COMPACT.size, COL.forty, COL.draftAge, COL.predraft, COMPACT.hype, COMPACT.archetype, COMPACT.type, COL.ceiling, COL.floor];
+const SHEET_COLS = [COL.pos, COL.tier, COL.classTier, COL.z, COL.overall, COL.move, COL.grade, COMPACT.size, COL.forty, COL.draftAge, COL.predraft, COMPACT.hype, COMPACT.archetype, COMPACT.type, COL.ceiling, COL.floor];
 // Position rankings: every class at one position, by grade.
-const RANK_COLS = [COL.classRk, COL.tier, COL.overall, COL.grade, COL.type, COL.archetype, COL.height, COL.weight, COL.forty, COL.draftAge, COL.predraft, COL.pick, COL.outcome, COL.ceiling, COL.floor];
+const RANK_COLS = [COL.classRk, COL.tier, COL.overall, COL.move, COL.grade, COL.type, COL.archetype, COL.height, COL.weight, COL.forty, COL.draftAge, COL.predraft, COL.pick, COL.outcome, COL.ceiling, COL.floor];
 
 const PRODUCTION_COLS = [
   { key: "dom", label: "Peak Dom", get: peakDom, show: (x) => (peakDom(x) == null ? "—" : `${(peakDom(x) * 100).toFixed(1)}%`) },
@@ -784,7 +803,15 @@ export function ReportCard({ x, classList, history, hitRates, tierHits, hypeCard
                 {x.espnId && <a className="px-espn" href={espnUrl(x.espnId)} target="_blank" rel="noopener noreferrer">ESPN profile ↗</a>}
               </span>
             </div>
-            <div className="hl"><small>Overall</small><b>{x.overall.toFixed(1)}</b></div>
+            <div className="hl">
+              <small>Overall</small>
+              <b>{x.overall.toFixed(1)}</b>
+              {x.move && !x.move.isNew && (
+                <span className="px-strip-move" title={`Class rank ${x.move.rank} → ${x.rank}, Overall ${x.move.overall.toFixed(1)} → ${x.overall.toFixed(1)}`}>
+                  <MoveBadge x={x} /> since {moveDate(x.move)}
+                </span>
+              )}
+            </div>
             <div><small>{x.pos} Grade</small><b>{x.grade.toFixed(2)}</b></div>
             <div><small>Z-Score</small><b>{x.z.toFixed(2)}</b></div>
             <div><small>Class Rank</small><b>{x.pos}{x.posRank}</b></div>
@@ -867,6 +894,7 @@ const GENERAL_TERMS = [
   ["Speed score", "Weight × 200 ÷ (40 time)⁴. Rewards big players who run fast. Only counted when a verified 40 time exists."],
   ["Projected pick", "The median of every source that ranks him: the StickToTheModel, Tankathon, DraftTek and Pro Football Network big boards, plus his average pick across four recent first-round mocks (Jordan Reid/ESPN 18 Nov, DraftBlaster 24 Nov, Walter Football 25 Nov, Dynasty Nerds 27 Nov; a mock that leaves him out of round 1 counts as pick 40). Boards read 29 Nov 2026. Ties move to the next open pick."],
   ["Projected round", "Projected pick 1–32 = Round 1, 33–64 = Round 2, 65–100 = Round 3, 101–175 = Rounds 4–5, later = Rounds 6–7."],
+  ["Move", "Class-rank places gained (▲) or lost (▼) since the last data refresh, as stored in prospect_moves_2027.csv. Hover for the Overall change. It shows how new stats and draft projections moved a prospect; the score itself doesn't use it. Sort the Move column to list the biggest risers."],
   ["Early production", "How often past players at the position, drafted in the same pick range from 2018 on, finished top 24 in full PPR in their first and second NFL seasons. The team does not change these rates."],
   ["NFL outcome", "Best full-PPR positional finish in the draft year and the three seasons after: QB1/RB1/WR1/TE1 = top 12, 2 = top 24, 3 = top 36. \"Too early\" means the four-year window hasn't closed."],
   ["Build", "A size label from height and weight, such as Power or Scatback for backs and Big-bodied X or Slot for receivers."],
