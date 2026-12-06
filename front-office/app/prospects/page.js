@@ -217,7 +217,7 @@ export default function Prospects() {
       )}
 
       <p className="muted small" style={{ marginTop: "1.6rem" }}>
-        College stats from ESPN. Past drafts, combine results, NFL fantasy finishes and NFL headshots from nflverse (CC BY 4.0) and Sleeper. {PROSPECT_CLASS} projected picks are the median of the StickToTheModel, Tankathon, DraftTek and Pro Football Network big boards and an average of four recent first-round mocks (ESPN, DraftBlaster, Walter Football, Dynasty Nerds), read 29 Nov 2026.
+        College stats from ESPN. Past drafts, combine results, NFL fantasy finishes and NFL headshots from nflverse (CC BY 4.0) and Sleeper. {PROSPECT_CLASS} projected picks are the median of the StickToTheModel, Tankathon, DraftTek and Pro Football Network big boards and an average of four recent first-round mocks (ESPN, DraftBlaster, Walter Football, Dynasty Nerds), read 6 Dec 2026.
         The BGM Prospect Score is our own model.
       </p>
     </div>

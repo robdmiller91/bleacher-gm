@@ -13,17 +13,17 @@ export const BOARD_SOURCES = [
     url: "https://www.dynastynerds.com/mock/2027-1qb-rookie-mock-draft-3-0/" },
   { key: "fbg", label: "Footballguys", sub: "SF big board v4.1 (Kashuba)", sf: true, live: false, asOf: "2026-10-28",
     url: "https://www.footballguys.com/article/2027-dynasty-rookie-rankings-big-board-v41" },
-  { key: "bb1", label: "The Big Board", sub: "1QB rookie rankings (27 Nov)", sf: false, live: false, asOf: "2026-11-27",
+  { key: "bb1", label: "The Big Board", sub: "1QB rookie rankings (4 Dec)", sf: false, live: false, asOf: "2026-12-04",
     url: "https://www.thebigboard.gg/dynasty/rookie-rankings-2027" },
-  { key: "bbsf", label: "The Big Board", sub: "SF rookie rankings (27 Nov)", sf: true, live: false, asOf: "2026-11-27",
+  { key: "bbsf", label: "The Big Board", sub: "SF rookie rankings (4 Dec)", sf: true, live: false, asOf: "2026-12-04",
     url: "https://www.thebigboard.gg/dynasty/rookie-rankings-2027" },
-  { key: "clutch", label: "Clutch Dynasty", sub: "SF rookie rankings (25 Nov)", sf: true, live: false, asOf: "2026-11-25",
+  { key: "clutch", label: "Clutch Dynasty", sub: "SF rookie rankings (3 Dec)", sf: true, live: false, asOf: "2026-12-03",
     url: "https://clutchdynastyco.com/rookie-rankings/2027/" },
-  { key: "ftp", label: "FantasyTrade Pro", sub: "SF rookie rankings (29 Nov)", sf: true, live: false, asOf: "2026-11-29",
+  { key: "ftp", label: "FantasyTrade Pro", sub: "SF rookie rankings (2 Dec)", sf: true, live: false, asOf: "2026-12-02",
     url: "https://fantasytrade.pro/dynasty-rookie-rankings/" },
-  // A 1QB mock by its own label, though it takes QBs early (five in round 1, Mestemaker 1.02). Counted
+  // A 1QB mock by its own label, though it takes QBs a little early (two in round 1 as of 6 Dec: Carr 1.03, Mestemaker 1.04; five on 29 Nov). Counted
   // as 1QB so 1QB drafts have a current QB view beyond The Big Board, which has no QB in its top 12.
-  { key: "dw", label: "Dynasty Wolf", sub: "1QB rookie mock, 2 rounds (29 Nov)", sf: false, live: false, mock: true, asOf: "2026-11-29",
+  { key: "dw", label: "Dynasty Wolf", sub: "1QB rookie mock, 2 rounds (6 Dec)", sf: false, live: false, mock: true, asOf: "2026-12-06",
     url: "https://dynastywolf.com/2027-dynasty-rookie-mock-draft" },
   { key: "rb", label: "RotoBaller", sub: "1QB rookie mock, 2 rounds (18 Nov)", sf: false, live: false, mock: true, asOf: "2026-11-18",
     url: "https://www.rotoballer.com/2027-fantasy-football-rookie-mock-draft-1qb/1995740" },

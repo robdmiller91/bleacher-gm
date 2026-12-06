@@ -892,7 +892,7 @@ const GENERAL_TERMS = [
   ["Breakout age", `Age on Sept 1 of the first season a player clears the position's dominator bar (${BREAKOUT_LABEL}).`],
   ["Draft age", "Age on draft day. \"est.\" means no birthdate was found, so 18.6 at the start of his first college season is assumed."],
   ["Speed score", "Weight × 200 ÷ (40 time)⁴. Rewards big players who run fast. Only counted when a verified 40 time exists."],
-  ["Projected pick", "The median of every source that ranks him: the StickToTheModel, Tankathon, DraftTek and Pro Football Network big boards, plus his average pick across four recent first-round mocks (Jordan Reid/ESPN 18 Nov, DraftBlaster 24 Nov, Walter Football 25 Nov, Dynasty Nerds 27 Nov; a mock that leaves him out of round 1 counts as pick 40). Boards read 29 Nov 2026. Ties move to the next open pick."],
+  ["Projected pick", "The median of every source that ranks him: the StickToTheModel, Tankathon, DraftTek and Pro Football Network big boards, plus his average pick across four recent first-round mocks (Jordan Reid/ESPN 18 Nov, DraftBlaster 2 Dec, Walter Football 2 Dec, Dynasty Nerds 27 Nov; a mock that leaves him out of round 1 counts as pick 40). Boards read 6 Dec 2026. Ties move to the next open pick."],
   ["Projected round", "Projected pick 1–32 = Round 1, 33–64 = Round 2, 65–100 = Round 3, 101–175 = Rounds 4–5, later = Rounds 6–7."],
   ["Move", "Class-rank places gained (▲) or lost (▼) since the last data refresh, as stored in prospect_moves_2027.csv. Hover for the Overall change. It shows how new stats and draft projections moved a prospect; the score itself doesn't use it. Sort the Move column to list the biggest risers."],
   ["Early production", "How often past players at the position, drafted in the same pick range from 2018 on, finished top 24 in full PPR in their first and second NFL seasons. The team does not change these rates."],
@@ -938,7 +938,7 @@ export function GlossaryView({ pos }) {
       })}
       <div className="card small muted">
         <b style={{ color: "var(--text)" }}>Sources.</b> College stats and team totals: ESPN's public stats pages. Birthdates: Wikipedia and Wikidata ({PROSPECT_CLASS} class) and nflverse (past classes).
-        Projected picks: the median of the StickToTheModel, Tankathon, DraftTek and Pro Football Network boards (read 29 Nov 2026) and an average of four first-round mocks (Jordan Reid/ESPN, DraftBlaster, Walter Football, Dynasty Nerds). Draft picks, combine 40s and NFL fantasy finishes: nflverse (CC BY 4.0).
+        Projected picks: the median of the StickToTheModel, Tankathon, DraftTek and Pro Football Network boards (read 6 Dec 2026) and an average of four first-round mocks (Jordan Reid/ESPN, DraftBlaster, Walter Football, Dynasty Nerds). Draft picks, combine 40s and NFL fantasy finishes: nflverse (CC BY 4.0).
         Not included: PFF charting stats (missed tackles, yards after contact, route data) and conference-strength adjustments, which aren't in free data.
       </div>
     </div>
