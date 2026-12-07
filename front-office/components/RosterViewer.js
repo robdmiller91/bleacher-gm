@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Icon, Img, Pos } from "./ui";
 import { PickIcon } from "./assets";
-import { POSITIONS, fmt, ordinal } from "@/lib/model";
+import { POSITIONS, fmt, ordinal, slotRangeLabel } from "@/lib/model";
 
 const GROUPS = [...POSITIONS, "Picks"];
 const rankKey = (g) => (g === "Picks" ? "pickValueRank" : `${g}Rank`);
@@ -49,7 +49,7 @@ function TeamColumn({ data, team, inTrade, onToggle, side }) {
                 <div key={id} className={`rv-row${on ? " on" : ""}`}>
                   {g === "Picks" ? <PickIcon k={a} size={30} /> : <Img src={a.img} className="avatar" />}
                   <span className="rv-name">
-                    <span className="pname">{g === "Picks" ? `${a.label}${a.slotLabel ? ` (${a.officialSlot ? "" : "proj "}${a.slotLabel})` : ""}` : a.name}</span>
+                    <span className="pname">{g === "Picks" ? `${a.label}${a.slotLabel ? ` (${a.officialSlot ? "" : "proj "}${a.slotLabel})${slotRangeLabel(a).replace(/[()]/g, "").replace(/^ /, " · range ")}` : ""}` : a.name}</span>
                     <span className="muted small">
                       {g === "Picks"
                         ? a.traded ? `via ${a.originalName}` : "Own pick"

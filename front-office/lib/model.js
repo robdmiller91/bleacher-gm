@@ -156,23 +156,37 @@ export function winProb(meanA, meanB, sdA = 25, sdB = 25) {
   return 0.5 * (1 + erf((meanA - meanB) / sd / Math.SQRT2));
 }
 
-function gauss(mean, sd) {
+function gauss(mean, sd, rand = Math.random) {
   let u = 0;
   let v = 0;
-  while (u === 0) u = Math.random();
-  while (v === 0) v = Math.random();
+  while (u === 0) u = rand();
+  while (v === 0) v = rand();
   return mean + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 
-// Monte Carlo playoff odds over the real remaining schedule. Our own model,
-// not a licensed odds product — directional only.
-export function simulatePlayoffOdds({ teams, weekly, currentWeek, playoffWeekStart, playoffTeams, trials = 2000 }) {
+// Seeded random numbers (mulberry32), so a projection comes out the same on every page load.
+function seededRandom(seed) {
+  let a = 2166136261;
+  for (const c of String(seed)) a = Math.imul(a ^ c.charCodeAt(0), 16777619);
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Each team's weekly scoring (mean, sd) from completed weeks, leaning on dynasty value rank early in
+// the season (a team without a value rank starts in the middle).
+function teamStrength(teams, weekly, currentWeek) {
   const done = weekly.filter((w) => w.week < currentWeek && w.points > 0);
   const n = teams.length;
   const strength = {};
   for (const t of teams) {
     const pts = done.filter((w) => w.rosterId === t.rosterId).map((w) => w.points);
-    const prior = 100 + 20 * (n > 1 ? 1 - (t.totalValueRank - 1) / (n - 1) : 0.5);
+    const rankShare = n > 1 && t.totalValueRank ? 1 - (t.totalValueRank - 1) / (n - 1) : 0.5;
+    const prior = 100 + 20 * rankShare;
     if (pts.length) {
       const mean = pts.reduce((a, b) => a + b, 0) / pts.length;
       const sd = pts.length > 2 ? Math.sqrt(pts.reduce((a, b) => a + (b - mean) ** 2, 0) / (pts.length - 1)) : 25;
@@ -182,15 +196,25 @@ export function simulatePlayoffOdds({ teams, weekly, currentWeek, playoffWeekSta
       strength[t.rosterId] = { mean: prior, sd: 25 };
     }
   }
+  return strength;
+}
 
-  const pairs = [];
+// The regular-season games still to play, as [rosterIdA, rosterIdB] pairs.
+function remainingPairs(weekly, currentWeek, playoffWeekStart) {
   const byKey = {};
   for (const w of weekly) {
     if (w.week < currentWeek || w.week >= playoffWeekStart || w.matchupId == null) continue;
     const key = `${w.week}-${w.matchupId}`;
     (byKey[key] = byKey[key] || []).push(w.rosterId);
   }
-  for (const v of Object.values(byKey)) if (v.length === 2) pairs.push(v);
+  return Object.values(byKey).filter((v) => v.length === 2);
+}
+
+// Monte Carlo playoff odds over the real remaining schedule. Our own model,
+// not a licensed odds product — directional only.
+export function simulatePlayoffOdds({ teams, weekly, currentWeek, playoffWeekStart, playoffTeams, trials = 2000 }) {
+  const strength = teamStrength(teams, weekly, currentWeek);
+  const pairs = remainingPairs(weekly, currentWeek, playoffWeekStart);
 
   const made = Object.fromEntries(teams.map((t) => [t.rosterId, 0]));
   for (let i = 0; i < trials; i++) {
@@ -210,6 +234,146 @@ export function simulatePlayoffOdds({ teams, weekly, currentWeek, playoffWeekSta
   const out = {};
   for (const k of Object.keys(made)) out[k] = (made[k] / trials) * 100;
   return out;
+}
+
+// " (1.06–1.11)" for a projected pick with a range of likely slots (see projectDraftOrder), else "".
+export const slotRangeLabel = (k) =>
+  k && !k.officialSlot && k.slotRange
+    ? ` (${k.slotRange.map((s) => `${k.round}.${String(s).padStart(2, "0")}`).join("–")})`
+    : "";
+
+// Sleeper's winners brackets by playoff size, by seed. A side is a seed number or the winner ({ w })
+// or loser ({ l }) of an earlier match; `p` is the place the match decides (winner p, loser p + 1).
+const BRACKETS = {
+  4: [
+    { r: 1, m: 1, t1: 1, t2: 4 }, { r: 1, m: 2, t1: 2, t2: 3 },
+    { r: 2, m: 3, t1: { w: 1 }, t2: { w: 2 }, p: 1 }, { r: 2, m: 4, t1: { l: 1 }, t2: { l: 2 }, p: 3 },
+  ],
+  6: [
+    { r: 1, m: 1, t1: 4, t2: 5 }, { r: 1, m: 2, t1: 3, t2: 6 },
+    { r: 2, m: 3, t1: 1, t2: { w: 1 } }, { r: 2, m: 4, t1: 2, t2: { w: 2 } }, { r: 2, m: 5, t1: { l: 1 }, t2: { l: 2 }, p: 5 },
+    { r: 3, m: 6, t1: { w: 3 }, t2: { w: 4 }, p: 1 }, { r: 3, m: 7, t1: { l: 3 }, t2: { l: 4 }, p: 3 },
+  ],
+  8: [
+    { r: 1, m: 1, t1: 1, t2: 8 }, { r: 1, m: 2, t1: 4, t2: 5 }, { r: 1, m: 3, t1: 3, t2: 6 }, { r: 1, m: 4, t1: 2, t2: 7 },
+    { r: 2, m: 5, t1: { w: 1 }, t2: { w: 2 } }, { r: 2, m: 6, t1: { w: 3 }, t2: { w: 4 } },
+    { r: 2, m: 7, t1: { l: 1 }, t2: { l: 2 } }, { r: 2, m: 8, t1: { l: 3 }, t2: { l: 4 } },
+    { r: 3, m: 9, t1: { w: 5 }, t2: { w: 6 }, p: 1 }, { r: 3, m: 10, t1: { l: 5 }, t2: { l: 6 }, p: 3 },
+    { r: 3, m: 11, t1: { w: 7 }, t2: { w: 8 }, p: 5 }, { r: 3, m: 12, t1: { l: 7 }, t2: { l: 8 }, p: 7 },
+  ],
+};
+
+// Plays out a bracket (Sleeper's own once the playoffs are set, keeping any decided results) and
+// returns each team's final place. Teams knocked out without a placement game rank by the round they
+// reached, then by seed.
+function playBracket(bracket, seedOf, strength, rand) {
+  const won = {};
+  const lost = {};
+  const place = {};
+  const reached = {};
+  const side = (t, from) => {
+    if (t != null && typeof t !== "object") return t;
+    const s = from || t;
+    if (!s) return null;
+    return s.w != null ? won[s.w] : lost[s.l];
+  };
+  for (const g of [...bracket].sort((a, b) => a.r - b.r || a.m - b.m)) {
+    const a = side(g.t1, g.t1_from);
+    const b = side(g.t2, g.t2_from);
+    if (a == null || b == null) continue;
+    reached[a] = Math.max(reached[a] || 0, g.r);
+    reached[b] = Math.max(reached[b] || 0, g.r);
+    let w = g.w != null ? Number(g.w) : null;
+    if (w !== a && w !== b) {
+      const sa = gauss(strength[a]?.mean ?? 100, strength[a]?.sd ?? 25, rand);
+      const sb = gauss(strength[b]?.mean ?? 100, strength[b]?.sd ?? 25, rand);
+      w = sa >= sb ? a : b;
+    }
+    const l = w === a ? b : a;
+    won[g.m] = w;
+    lost[g.m] = l;
+    if (g.p) {
+      place[w] = g.p;
+      place[l] = g.p + 1;
+    }
+  }
+  const unplaced = Object.keys(seedOf).map(Number).filter((rid) => place[rid] == null)
+    .sort((x, y) => (reached[y] || 0) - (reached[x] || 0) || seedOf[x] - seedOf[y]);
+  let next = Math.max(0, ...Object.values(place)) + 1;
+  for (const rid of unplaced) place[rid] = next++;
+  return place;
+}
+
+// Projected rookie-draft order before Sleeper has an official one. Plays out the rest of the regular
+// season and the playoffs many times, then applies the usual dynasty rule: teams that miss the
+// playoffs pick first, worst record first (fewer points breaks ties), and playoff teams pick by where
+// they finish (the champion last). Seeds follow record, then points, as in simulatePlayoffOdds.
+// `bracket` is Sleeper's winners bracket (empty until the playoffs are set); once it's set its teams
+// are the field and decided games count. Seeded, so the same standings always give the same order.
+// Returns the order (first pick first), each team's average slot, and the slots it lands in 80% of the time.
+export function projectDraftOrder({ teams, weekly, currentWeek, playoffWeekStart, playoffTeams, bracket = [], seed = "", trials = 4000 }) {
+  const n = teams.length;
+  const ids = teams.map((t) => t.rosterId);
+  const strength = teamStrength(teams, weekly, currentWeek);
+  const pairs = remainingPairs(weekly, currentWeek, playoffWeekStart);
+  const P = Math.min(playoffTeams || 0, n);
+  const num = (x) => (x != null && typeof x !== "object" ? Number(x) : null);
+  const real = (Array.isArray(bracket) ? bracket : [])
+    .filter((g) => g && g.r && g.m)
+    .map((g) => ({ ...g, t1: num(g.t1), t2: num(g.t2), t1_from: g.t1_from || null, t2_from: g.t2_from || null }));
+  const realField = [...new Set(real.flatMap((g) => [g.t1, g.t2]).filter((x) => x != null && ids.includes(x)))];
+  const useReal = realField.length > 0;
+  const template = BRACKETS[P];
+  const rand = seededRandom(seed);
+  const counts = Object.fromEntries(ids.map((rid) => [rid, Array(n + 1).fill(0)]));
+
+  for (let i = 0; i < trials; i++) {
+    const wins = {};
+    const pf = {};
+    for (const t of teams) {
+      wins[t.rosterId] = t.wins + 0.5 * (t.ties || 0);
+      pf[t.rosterId] = t.fpts;
+    }
+    for (const [a, b] of pairs) {
+      const sa = gauss(strength[a]?.mean ?? 100, strength[a]?.sd ?? 25, rand);
+      const sb = gauss(strength[b]?.mean ?? 100, strength[b]?.sd ?? 25, rand);
+      pf[a] += sa;
+      pf[b] += sb;
+      if (sa >= sb) wins[a] += 1;
+      else wins[b] += 1;
+    }
+    const ranked = [...ids].sort((x, y) => wins[y] - wins[x] || pf[y] - pf[x]);
+    const field = useReal ? realField : ranked.slice(0, P);
+    const inField = new Set(field);
+    const seedOf = Object.fromEntries(ranked.filter((rid) => inField.has(rid)).map((rid, k) => [rid, k + 1]));
+    let place;
+    if (useReal) place = playBracket(real, seedOf, strength, rand);
+    else if (template) {
+      const bySeed = Object.fromEntries(Object.entries(seedOf).map(([rid, s]) => [s, Number(rid)]));
+      const at = (t) => (typeof t === "number" ? bySeed[t] : t);
+      place = playBracket(template.map((g) => ({ ...g, t1: at(g.t1), t2: at(g.t2) })), seedOf, strength, rand);
+    } else place = seedOf; // other playoff sizes: finish in seed order
+    ranked.filter((rid) => !inField.has(rid)).reverse().forEach((rid, k) => counts[rid][k + 1]++); // worst record first
+    for (const rid of field) counts[rid][n + 1 - place[rid]]++;
+  }
+
+  const mean = {};
+  const range = {};
+  for (const rid of ids) {
+    const c = counts[rid];
+    mean[rid] = c.reduce((s, v, slot) => s + v * slot, 0) / trials;
+    let acc = 0;
+    let lo = null;
+    let hi = null;
+    for (let slot = 1; slot <= n; slot++) {
+      acc += c[slot];
+      if (lo == null && acc > trials * 0.1) lo = slot;
+      if (hi == null && acc >= trials * 0.9) hi = slot;
+    }
+    range[rid] = [lo, hi];
+  }
+  const order = [...ids].sort((a, b) => mean[a] - mean[b]);
+  return { order, mean, range };
 }
 
 // Age curves from the Streamlit app's POSITION_AGE_CURVES.
@@ -350,7 +514,7 @@ export function playerAsset(p) {
 }
 export function pickAsset(k) {
   const bits = [];
-  if (k.slotLabel) bits.push(`${k.officialSlot ? "" : "Proj "}${k.slotLabel}${k.tier ? ` · ${k.tier}` : ""}`);
+  if (k.slotLabel) bits.push(`${k.officialSlot ? "" : "Proj "}${k.slotLabel}${slotRangeLabel(k)}${k.tier ? ` · ${k.tier}` : ""}`);
   bits.push(k.traded ? `via ${k.originalName}` : "Own pick");
   return { id: k.id, kind: "pick", label: k.label, sub: bits.join(" · "), value: k.value, owner: k.owner, k };
 }

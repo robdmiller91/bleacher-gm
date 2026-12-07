@@ -1,5 +1,5 @@
 // Server-only data layer: Sleeper's public API + FantasyCalc dynasty values.
-import { computeTeams, scoreStats, slotMultipliers, teamLogo } from "./model";
+import { computeTeams, projectDraftOrder, scoreStats, slotMultipliers, teamLogo } from "./model";
 
 export const SLEEPER = "https://api.sleeper.app/v1";
 export const SLEEPER_WEB = "https://api.sleeper.com";
@@ -155,13 +155,14 @@ async function draftedSeasons(drafts, totalTeams) {
 
 export async function buildLeague(leagueId, userId) {
   const base = `${SLEEPER}/league/${leagueId}`;
-  const [league, users, rosters, tradedPicks, drafts, state] = await Promise.all([
+  const [league, users, rosters, tradedPicks, drafts, state, winnersBracket] = await Promise.all([
     getJSON(base),
     getJSON(`${base}/users`),
     getJSON(`${base}/rosters`),
     safeJSON(`${base}/traded_picks`, []),
     safeJSON(`${base}/drafts`, []),
     safeJSON(`${SLEEPER}/state/nfl`, {}),
+    safeJSON(`${base}/winners_bracket`, []),
   ]);
 
   const settings = league.settings || {};
@@ -308,14 +309,29 @@ export async function buildLeague(leagueId, userId) {
     ownership.set(`${s}|${r}|${orig}`, owner);
   }
 
-  // Worst record picks first; no games yet = coin flip, broken by points.
-  const estimateOrder = [...teamsBase]
-    .sort((a, b) => {
-      const ga = a.wins + a.losses + a.ties;
-      const gb = b.wins + b.losses + b.ties;
-      return (ga ? a.wins / ga : 0.5) - (gb ? b.wins / gb : 0.5) || a.fpts - b.fpts;
-    })
-    .map((t) => t.rosterId);
+  // ---- Weekly scores + full schedule (for charts, playoff odds and the projected draft order) ----
+  const weekly = [];
+  matchupsByWeek.forEach((ms, i) => {
+    for (const m of Array.isArray(ms) ? ms : []) {
+      weekly.push({
+        week: i + 1,
+        rosterId: Number(m.roster_id),
+        matchupId: m.matchup_id ?? null,
+        points: Number(m.points) || 0,
+      });
+    }
+  });
+  const currentWeek = currentWeekFor(state, season, lastRegWeek);
+  const playoffTeams = Number(settings.playoff_teams) || 6;
+
+  // Until Sleeper has an official order: play out the rest of the season and the playoffs from the
+  // current standings (projectDraftOrder in lib/model.js). Teams that miss the playoffs pick first,
+  // worst record first; playoff teams pick by where they finish, the champion last.
+  const projection = projectDraftOrder({
+    teams: teamsBase, weekly, currentWeek, playoffWeekStart, playoffTeams,
+    bracket: winnersBracket, seed: `${leagueId}|${season}|${currentWeek}`,
+  });
+  const estimateOrder = projection.order;
   const slotOrder = (s) => {
     const d = drafts.find((x) => Number(x.season) === s && x.draft_order && Object.keys(x.draft_order).length);
     const m = {};
@@ -329,7 +345,7 @@ export async function buildLeague(leagueId, userId) {
     estimateOrder.forEach((rid, i) => {
       m[rid] = i + 1;
     });
-    return { map: m, official: false };
+    return { map: m, official: false, range: projection.range };
   };
   const orders = Object.fromEntries(seasons.map((s) => [s, slotOrder(s)]));
   const ROUND_BASE = { 1: 4300, 2: 1800, 3: 800, 4: 350, 5: 150 };
@@ -359,6 +375,7 @@ export async function buildLeague(leagueId, userId) {
     const [s, r, orig] = key.split("|").map(Number);
     const order = orders[s] || { map: {}, official: false };
     const slot = order.map[orig] || null;
+    const range = !order.official && order.range ? order.range[orig] : null;
     const { value, source } = pickValue(s, r, slot, order.official);
     const tier = slot ? (slot <= third ? "Early" : slot <= third * 2 ? "Mid" : "Late") : null;
     picks.push({
@@ -369,6 +386,8 @@ export async function buildLeague(leagueId, userId) {
       slotLabel: slot ? `${r}.${String(slot).padStart(2, "0")}` : null,
       tier,
       officialSlot: order.official,
+      // Projected slots only: the slots this pick lands in 80% of the simulations, e.g. [5, 8].
+      slotRange: range && range[0] && range[1] && range[0] !== range[1] ? range : null,
       original: orig,
       originalName: nameOf[orig] || `Roster ${orig}`,
       owner,
@@ -381,20 +400,6 @@ export async function buildLeague(leagueId, userId) {
   picks.sort((a, b) => a.season - b.season || a.round - b.round || (a.slot || 99) - (b.slot || 99));
 
   const teams = computeTeams(teamsBase, players, picks);
-
-  // ---- Weekly scores + full schedule (for charts and playoff odds) ----
-  const weekly = [];
-  matchupsByWeek.forEach((ms, i) => {
-    for (const m of Array.isArray(ms) ? ms : []) {
-      weekly.push({
-        week: i + 1,
-        rosterId: Number(m.roster_id),
-        matchupId: m.matchup_id ?? null,
-        points: Number(m.points) || 0,
-      });
-    }
-  });
-  const currentWeek = currentWeekFor(state, season, lastRegWeek);
 
   // Your team is the roster you own or co-own in this league.
   const myRoster = userId
@@ -414,7 +419,7 @@ export async function buildLeague(leagueId, userId) {
       ppr,
       tep: scoring.bonus_rec_te || 0,
       numTeams,
-      playoffTeams: Number(settings.playoff_teams) || 6,
+      playoffTeams,
       playoffWeekStart,
     },
     state: { season: Number(state.season) || season, week: currentWeek, seasonType: state.season_type || "off" },

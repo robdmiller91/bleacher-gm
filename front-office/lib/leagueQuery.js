@@ -1,6 +1,6 @@
 // Read-only summaries of a Sleeper league (the output of buildLeague) for the Ask tools.
 
-import { POSITIONS, simulatePlayoffOdds } from "./model";
+import { POSITIONS, simulatePlayoffOdds, slotRangeLabel } from "./model";
 
 const r1 = (v) => (v == null || Number.isNaN(v) ? null : Math.round(v * 10) / 10);
 const norm = (s) => (s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -66,7 +66,7 @@ export function teamDetail(data, t) {
 
 const pickRow = (k) => ({
   pick: k.label, season: k.season, round: k.round,
-  slot: k.slotLabel ? `${k.officialSlot ? "" : "projected "}${k.slotLabel}` : "slot not set yet",
+  slot: k.slotLabel ? `${k.officialSlot ? "" : "projected "}${k.slotLabel}${k.officialSlot ? "" : slotRangeLabel(k).replace("(", "(likely ")}` : "slot not set yet",
   originalOwner: k.originalName, traded: k.traded, value: k.value, valueSource: k.valueSource,
 });
 
@@ -79,7 +79,7 @@ export function draftPicks(data, season) {
   return {
     picks: picks.map((k) => ({ ...pickRow(k), owner: owner[k.owner] || `Roster ${k.owner}`, ownerIsYou: k.owner === data.me })),
     firstRoundValueBySlot: firstRoundBySlot,
-    notes: "Future slots are projected from current standings (worst record picks first) until the draft order is set. Values are FantasyCalc pick values.",
+    notes: "Until the draft order is set, slots are projected by simulating the rest of the season and the playoffs from current standings: teams that miss the playoffs pick first (worst record first), playoff teams pick by where they finish (champion last). The likely range covers 80% of simulations. Values are FantasyCalc pick values.",
   };
 }
 
@@ -134,7 +134,7 @@ export function leagueSummaryText(data, { prospects = [], prospectClass, questio
   if (slots.length) {
     out.push("", "## First-round pick value by slot");
     for (const [season, bySlot] of slots) out.push(`${season}: ${Object.entries(bySlot).map(([s, v]) => `${s} = ${v}`).join(", ")}`);
-    out.push("(Future slots are projected from current standings, worst record first.)");
+    out.push("(Future slots are projected by simulating the rest of the season and the playoffs: non-playoff teams pick first by record, playoff teams by finish.)");
   }
   const top = prospects.filter((x) => x.draftYear === prospectClass).sort((a, b) => b.z - a.z).slice(0, 24);
   if (top.length) {

@@ -8,7 +8,7 @@ import { GradeCircle, Legend, ShareCard, TrajectoryChart } from "@/components/ch
 import { PickIcon } from "@/components/assets";
 import {
   OUTLOOK_COLORS, POSITIONS, POS_VAR, WINDOW_POS, fmt, gradeFromRank, optimalStarters, outlookLabels,
-  ordinal, rosterArchetype, shareOf, starterValueTotals, trajectory,
+  ordinal, rosterArchetype, shareOf, slotRangeLabel, starterValueTotals, trajectory,
 } from "@/lib/model";
 
 function PlayerCard({ p, star, onStar, badge }) {
@@ -181,7 +181,7 @@ export default function Blueprint() {
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <b>{k.label}</b>
                     <span className="muted small" style={{ display: "block" }}>
-                      {k.slotLabel ? `${k.officialSlot ? "" : "Proj "}${k.slotLabel}` : "Slot TBD"}{k.traded ? ` · via ${k.originalName}` : ""}
+                      {k.slotLabel ? `${k.officialSlot ? "" : "Proj "}${k.slotLabel}${slotRangeLabel(k)}` : "Slot TBD"}{k.traded ? ` · via ${k.originalName}` : ""}
                     </span>
                   </span>
                   <b>{fmt(k.value)}</b>
