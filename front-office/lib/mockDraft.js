@@ -158,9 +158,20 @@ export function buildPool({ prospects, boards = [], idp = [], custom, espnIds = 
   if (scoring.superflex && s.rankings === "consensus") delete mult.QB;
   // The best defender lands around the middle of round 2 in a 12-team draft, then one every ~2.5 spots.
   const idpRows = defenders.filter((p) => !seen.has(p.id)).map((p, i) => ({ p: { ...p, idpRank: i + 1 }, eff: IDP_START + i * IDP_GAP + 0.01 }));
-  return base
+  const out = base
     .map(({ p }, i) => ({ p, eff: (i + 1) * (mult[p.pos] || 1) }))
     .concat(idpRows)
+    .sort((a, b) => a.eff - b.eff)
+    .map(({ p }, i) => ({ ...p, adp: i + 1 }));
+  // League QB premium (see qbPremium): in a 1QB league whose managers draft QBs early, each QB's spot
+  // moves toward where the superflex boards put him, by the league's share (0 = 1QB boards, 1 = superflex).
+  const qbBlend = !scoring.superflex && s.qbBlend > 0 ? Math.min(1, s.qbBlend) : 0;
+  if (!qbBlend) return out;
+  const sfAdp = Object.fromEntries(
+    buildPool({ prospects, boards, idp, custom, espnIds }, { ...s, scoring: "sf", qbBlend: 0 }).map((p) => [p.id, p.adp]),
+  );
+  return out
+    .map((p) => ({ p, eff: p.pos === "QB" && sfAdp[p.id] ? (1 - qbBlend) * p.adp + qbBlend * sfAdp[p.id] - 0.01 : p.adp }))
     .sort((a, b) => a.eff - b.eff)
     .map(({ p }, i) => ({ ...p, adp: i + 1 }));
 }
@@ -287,8 +298,12 @@ export function draftProfile(history, s) {
   const byRound = {};
   const owners = {};
   let total = 0;
+  let qbR1 = 0;
+  let draftWeight = 0;
   for (const d of drafts) {
     const w = RECENCY ** (newest - d.season);
+    draftWeight += w;
+    qbR1 += w * d.picks.filter((p) => p.round === 1 && normPos(p.pos) === "QB").length;
     for (const p of d.picks) {
       const pos = normPos(p.pos);
       if (!keys.includes(pos) || p.round > MAX_ROUNDS) continue;
@@ -316,8 +331,22 @@ export function draftProfile(history, s) {
     o.lean = Object.fromEntries(keys.map((k) => [k, o.share[k] / leagueShare[k]]));
     o.recent.sort((a, b) => b.season - a.season || a.pick - b.pick);
   }
-  return { seasons: [...new Set(drafts.map((d) => d.season))].sort((a, b) => b - a), leagueShare, timing, owners };
+  return {
+    seasons: [...new Set(drafts.map((d) => d.season))].sort((a, b) => b - a),
+    leagueShare, timing, owners,
+    // QBs taken in round 1 per draft, recent drafts weighted more.
+    qbRound1: draftWeight ? qbR1 / draftWeight : 0,
+  };
 }
+
+// How far toward superflex pricing this league's QBs should move in a 1QB mock (0 to 1), from how many
+// QBs its managers take in round 1. Pricing QBs fully off the superflex boards puts about four in
+// round 1, so a league that takes two a year gets about half. Superflex leagues already use those boards.
+const QB_R1_FULL = 4;
+export const qbPremium = (profile, s) =>
+  !profile || (SCORING.find((x) => x.key === s.scoring) || SCORING[0]).superflex
+    ? 0
+    : Math.round(Math.min(1, Math.max(0, (profile.qbRound1 || 0) / QB_R1_FULL)) * 100) / 100;
 
 const clamp = (v, lo = -1, hi = 1) => Math.max(lo, Math.min(hi, v));
 
@@ -351,7 +380,7 @@ export function teamNeeds(league) {
 const ADP_W = 0.32;
 const TIMING_W = 1.0;
 const LEAN_W = 1.2;
-const NEED_W = 0.7;
+const NEED_W = 1.2; // ~4 board spots: a stacked room (e.g. the league's best WRs) stops a CPU reaching for more
 const SMART_TEMP = 0.45;
 
 // One CPU pick the way this manager would make it: best available by ADP, pulled toward the positions

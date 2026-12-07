@@ -12,7 +12,7 @@ import { BOARD_SOURCES, mergeBoards } from "@/lib/rookieBoards";
 import {
   ALL_POSITIONS, CPU_SPEEDS, IDP_POSITIONS, CPU_STYLES, DEFAULT_SETTINGS, RANKINGS, ROUND_COUNTS, SCORING, TEAM_COUNTS, TIMERS,
   MAX_ROUNDS, autoChoice, buildPool, cpuChoice, defaultTeams, draftProfile, leagueSetup, leanSummary, mockSummary, normPos, pickLabel, pickOrder,
-  positionsFor, smartChoice, teamNeeds, timerLabel,
+  positionsFor, qbPremium, smartChoice, teamNeeds, timerLabel,
 } from "@/lib/mockDraft";
 
 // Each outside board's rank for a player, for the consensus column's tooltip. Mocks read as picks.
@@ -198,7 +198,7 @@ function SettingsModal({ state, locked, league, onApply, onClose, tab, setTab })
               {s.cpuStyle === "smart" && (
                 <p className="muted small">
                   {league
-                    ? `Each CPU drafts like its manager has in ${league.league.name}'s past rookie drafts: the positions they favour, when this league takes each position, and their roster needs today.`
+                    ? `Each CPU drafts like its manager has in ${league.league.name}'s past rookie drafts: the positions they favour, when this league takes each position, and their roster needs today. If this league takes QBs earlier than the 1QB rookie boards do, QBs are priced partly off the superflex boards.`
                     : "Connect a Sleeper league to use its draft history and roster needs. Without one, Smart CPUs follow ADP with light randomness."}
                 </p>
               )}
@@ -595,7 +595,12 @@ export default function MockDraft() {
       ? fromLive.map((p, i) => ({ Rank: i + 1, Player: p.name, Position: p.pos, School: p.school, "NFL Board": p.rank }))
       : src.idpCsv;
   }, [src, live]);
-  const pool = useMemo(() => (src ? buildPool({ prospects: src.prospects, espnIds: src.espnIds, boards, idp, custom: st?.custom || [] }, s) : []), [src, boards, idp, st?.custom, s]);
+  // A synced 1QB league that drafts QBs early prices them partly off the superflex boards (qbPremium).
+  const qbBlend = useMemo(() => qbPremium(profile, s), [profile, s]);
+  const pool = useMemo(
+    () => (src ? buildPool({ prospects: src.prospects, espnIds: src.espnIds, boards, idp, custom: st?.custom || [] }, { ...s, qbBlend }) : []),
+    [src, boards, idp, st?.custom, s, qbBlend],
+  );
   const byId = useMemo(() => new Map(pool.map((p) => [p.id, p])), [pool]);
   const picks = st?.picks || {};
   const drafted = useMemo(() => new Set(Object.values(picks).map((p) => p.id)), [picks]);
