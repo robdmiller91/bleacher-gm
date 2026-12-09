@@ -71,6 +71,9 @@ export const DEFAULT_SETTINGS = {
   cpuStyle: "balanced",
   cpuSpeed: "normal",
   limits: { QB: 0, RB: 0, WR: 0, TE: 0, DL: 0, LB: 0, DB: 0 },
+  // 1QB only: how many QBs go in each round (0 = no plan). Round 1 takes exactly this many and leaves the
+  // rest to the skill positions; later rounds take at least this many.
+  qbPlan: { 1: 2, 2: 2, 3: 0 },
   idp: false,
 };
 export const defaultTeams = (n, from = []) => Array.from({ length: n }, (_, i) => from[i] || { name: `Team ${i + 1}`, avatar: null });
@@ -182,12 +185,29 @@ const IDP_GAP = 2.5;
 const countPos = (players) => players.reduce((c, p) => ((c[p.pos] = (c[p.pos] || 0) + 1), c), {});
 const underLimit = (s, counts) => (p) => !s.limits[p.pos] || (counts[p.pos] || 0) < s.limits[p.pos];
 
+// The QB plan for the pick on the clock, given the QBs already taken this round and the picks left in it
+// (this one included): "force" when the round needs every remaining pick to reach its count, "block" once
+// round 1 has its count, "over" (a soft brake on more QBs) once a later round has its count, otherwise a
+// pull toward QBs that grows as the round runs out. Off in superflex.
+export function qbRule(s, { round, qbs = 0, left = 1 } = {}) {
+  const sf = (SCORING.find((x) => x.key === s.scoring) || SCORING[0]).superflex;
+  const want = sf ? 0 : Number(s.qbPlan?.[round]) || 0;
+  if (!want) return null;
+  if (qbs >= want) return { mode: round === 1 ? "block" : "over", want };
+  return { mode: left <= want - qbs ? "force" : "pull", want, urgency: (want - qbs) / Math.max(1, left) };
+}
+const applyQbRule = (list, rule) => {
+  if (rule?.mode !== "force" && rule?.mode !== "block") return list;
+  const kept = list.filter((p) => (p.pos === "QB") === (rule.mode === "force"));
+  return kept.length ? kept : list;
+};
+
 // CPU pick: best available by ADP, nudged by roster need and the CPU style's randomness.
-export function cpuChoice(available, teamPlayers, s, rand = Math.random) {
+export function cpuChoice(available, teamPlayers, s, rand = Math.random, qb = null) {
   if (!available.length) return null;
   const counts = countPos(teamPlayers);
   const allowed = available.filter(underLimit(s, counts));
-  const pool = (allowed.length ? allowed : available).slice(0, 14);
+  const pool = applyQbRule(allowed.length ? allowed : available, qb).slice(0, 14);
   const style = CPU_STYLES.find((x) => x.key === s.cpuStyle) || CPU_STYLES[1];
   const sf = (SCORING.find((x) => x.key === s.scoring) || SCORING[0]).superflex;
   // Doubling up costs more at the onesie positions.
@@ -382,15 +402,17 @@ const TIMING_W = 1.0;
 const LEAN_W = 1.2;
 const NEED_W = 1.2; // ~4 board spots: a stacked room (e.g. the league's best WRs) stops a CPU reaching for more
 const SMART_TEMP = 0.45;
+const PLAN_W = 3; // QB-plan pull: needing 2 QBs from the last 6 picks is worth ~3 board spots
+const OVER_W = 1.5; // brake on a QB past a later round's count: ~5 board spots, so only a clear value goes
 
 // One CPU pick the way this manager would make it: best available by ADP, pulled toward the positions
 // this league takes in this round, the positions this manager has always favoured, and their needs.
 // Returns the player and the reasons that tipped it.
-export function smartChoice(available, teamPlayers, s, { profile, owner, need, round }, rand = Math.random) {
+export function smartChoice(available, teamPlayers, s, { profile, owner, need, round, qb = null }, rand = Math.random) {
   if (!available.length) return null;
   const counts = countPos(teamPlayers);
   const allowed = available.filter(underLimit(s, counts));
-  const pool = (allowed.length ? allowed : available).slice(0, 22);
+  const pool = applyQbRule(allowed.length ? allowed : available, qb).slice(0, 22);
   const sf = (SCORING.find((x) => x.key === s.scoring) || SCORING[0]).superflex;
   const stack = { QB: sf ? 0.6 : 2, RB: 0.3, WR: 0.25, TE: 1.2, DL: 0.8, LB: 0.8, DB: 0.8 };
   const timing = profile?.timing?.[round] || {};
@@ -402,9 +424,10 @@ export function smartChoice(available, teamPlayers, s, { profile, owner, need, r
       timing: Math.log(timing[p.pos] || 1) * TIMING_W,
       lean: Math.log(lean[p.pos] || 1) * LEAN_W,
       need: (need?.[p.pos] || 0) * NEED_W,
+      plan: p.pos !== "QB" ? 0 : qb?.mode === "pull" ? qb.urgency * PLAN_W : qb?.mode === "over" ? -OVER_W : 0,
     };
     const gumbel = -Math.log(-Math.log(Math.min(0.999999, Math.max(1e-6, rand()))));
-    const u = -p.adp * ADP_W + parts.timing + parts.lean + parts.need - (counts[p.pos] || 0) * stack[p.pos] + gumbel * SMART_TEMP;
+    const u = -p.adp * ADP_W + parts.timing + parts.lean + parts.need + parts.plan - (counts[p.pos] || 0) * stack[p.pos] + gumbel * SMART_TEMP;
     if (u > bestU) {
       bestU = u;
       best = { p, parts };
@@ -415,6 +438,7 @@ export function smartChoice(available, teamPlayers, s, { profile, owner, need, r
   if (best.parts.need >= 0.35) why.push(`need at ${best.p.pos}`);
   if (best.parts.lean >= 0.2 && o) why.push(`drafts ${best.p.pos} often (${Math.round(o.share[best.p.pos] * 100)}% of picks)`);
   if (best.parts.timing >= 0.25) why.push(`${best.p.pos}s go here in this league`);
+  if (best.p.pos === "QB" && (qb?.mode === "force" || best.parts.plan >= 0.5)) why.push(`league takes ${qb.want} QBs in round ${round}`);
   return { player: best.p, why };
 }
 

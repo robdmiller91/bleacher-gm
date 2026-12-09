@@ -12,7 +12,7 @@ import { BOARD_SOURCES, mergeBoards } from "@/lib/rookieBoards";
 import {
   ALL_POSITIONS, CPU_SPEEDS, IDP_POSITIONS, CPU_STYLES, DEFAULT_SETTINGS, RANKINGS, ROUND_COUNTS, SCORING, TEAM_COUNTS, TIMERS,
   MAX_ROUNDS, autoChoice, buildPool, cpuChoice, defaultTeams, draftProfile, leagueSetup, leanSummary, mockSummary, normPos, pickLabel, pickOrder,
-  positionsFor, qbPremium, smartChoice, teamNeeds, timerLabel,
+  positionsFor, qbPremium, qbRule, smartChoice, teamNeeds, timerLabel,
 } from "@/lib/mockDraft";
 
 // Each outside board's rank for a player, for the consensus column's tooltip. Mocks read as picks.
@@ -198,7 +198,7 @@ function SettingsModal({ state, locked, league, onApply, onClose, tab, setTab })
               {s.cpuStyle === "smart" && (
                 <p className="muted small">
                   {league
-                    ? `Each CPU drafts like its manager has in ${league.league.name}'s past rookie drafts: the positions they favour, when this league takes each position, and their roster needs today. If this league takes QBs earlier than the 1QB rookie boards do, QBs are priced partly off the superflex boards.`
+                    ? `Each CPU drafts like its manager has in ${league.league.name}'s past rookie drafts: the positions they favour, when this league takes each position, and their roster needs today. If this league takes QBs earlier than the 1QB rookie boards do, QBs are priced partly off the superflex boards. The QBs per round plan (Roster Settings) sets how many QBs each round takes.`
                     : "Connect a Sleeper league to use its draft history and roster needs. Without one, Smart CPUs follow ADP with light randomness."}
                 </p>
               )}
@@ -241,6 +241,28 @@ function SettingsModal({ state, locked, league, onApply, onClose, tab, setTab })
                       onChange={(e) => set("limits", { ...s.limits, [p]: Math.max(0, Math.min(s.rounds, Number(e.target.value) || 0)) })}
                     />
                     <small className="muted">{s.limits[p] ? `max ${s.limits[p]}` : "no limit"}</small>
+                  </label>
+                ))}
+              </div>
+              <label className="md-label">QBs per round</label>
+              <p className="muted small">
+                {SCORING.find((x) => x.key === s.scoring)?.superflex
+                  ? "Off in superflex, where the boards already price QBs."
+                  : "CPUs make sure this many QBs go in each round (0 = no plan). Round 1 stops at its number and leaves the rest to RB, WR and TE."}
+              </p>
+              <div className="md-limits">
+                {Array.from({ length: s.rounds }, (_, i) => i + 1).map((r) => (
+                  <label key={r} className="md-limit">
+                    <span className="md-badge" style={{ "--c": POS_VAR.QB }}>R{r}</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={s.teams}
+                      className="input"
+                      value={s.qbPlan?.[r] || 0}
+                      onChange={(e) => set("qbPlan", { ...s.qbPlan, [r]: Math.max(0, Math.min(s.teams, Number(e.target.value) || 0)) })}
+                    />
+                    <small className="muted">{s.qbPlan?.[r] ? (r === 1 ? `exactly ${s.qbPlan[r]}` : `at least ${s.qbPlan[r]}`) : "no plan"}</small>
                   </label>
                 ))}
               </div>
@@ -645,10 +667,17 @@ export default function MockDraft() {
     const team = teamPlayers(currentOwner);
     if (!mineNow) {
       const ms = rush ? 60 : (CPU_SPEEDS.find((x) => x.key === s.cpuSpeed) || CPU_SPEEDS[2]).ms;
+      // The league's QB plan for this round: QBs taken so far, and picks left including this one.
+      const roundCells = order.filter((c) => c.round === current.round);
+      const qb = qbRule(s, {
+        round: current.round,
+        qbs: roundCells.filter((c) => picks[c.key] && byId.get(picks[c.key].id)?.pos === "QB").length,
+        left: roundCells.filter((c) => !picks[c.key]).length,
+      });
       const t = setTimeout(() => {
-        if (s.cpuStyle !== "smart") return makePick(current, cpuChoice(available, team, s));
+        if (s.cpuStyle !== "smart") return makePick(current, cpuChoice(available, team, s, Math.random, qb));
         const owner = st.teams[currentOwner]?.ownerId;
-        const pick = smartChoice(available, team, s, { profile, owner, need: needs[owner], round: current.round });
+        const pick = smartChoice(available, team, s, { profile, owner, need: needs[owner], round: current.round, qb });
         makePick(current, pick?.player, pick?.why);
       }, ms);
       return () => clearTimeout(t);
