@@ -79,7 +79,7 @@ export function draftPicks(data, season) {
   return {
     picks: picks.map((k) => ({ ...pickRow(k), owner: owner[k.owner] || `Roster ${k.owner}`, ownerIsYou: k.owner === data.me })),
     firstRoundValueBySlot: firstRoundBySlot,
-    notes: "Until the draft order is set, slots are projected by simulating the rest of the season and the playoffs from current standings: teams that miss the playoffs pick first (worst record first), playoff teams pick by where they finish (champion last). The likely range covers 80% of simulations. Values are FantasyCalc pick values.",
+    notes: "Until the draft order is set, slots are projected by simulating the rest of the season and the playoffs from current standings: teams that miss the playoffs pick first (last place in the toilet bowl gets 1.01, then worst record first), playoff teams pick by where they finish (champion last). The likely range covers 80% of simulations. Values are FantasyCalc pick values.",
   };
 }
 

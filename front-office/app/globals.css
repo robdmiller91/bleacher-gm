@@ -1448,3 +1448,30 @@ a.md-pl-name:hover { color: var(--accent); }
 .px-move.new { color: var(--text); }
 .px-move.mini { margin-left: 0.3rem; padding: 0 0.25rem; font-size: 0.62rem; vertical-align: middle; }
 .px-strip-move { display: block; margin-top: 0.2rem; font-size: 0.72rem; font-weight: 600; opacity: 0.9; white-space: nowrap; }
+
+/* ---------- Blueprint: team report ---------- */
+.bal-row { display: grid; grid-template-columns: 30px 1fr 96px; align-items: center; gap: 0.6rem; margin: 0.6rem 0; }
+.bal-row b { font-size: 0.78rem; }
+.bal-row > span { font-size: 0.72rem; color: var(--muted); text-align: right; }
+.bal-track { position: relative; height: 10px; border-radius: 999px; background: var(--surface-3); }
+.bal-mid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--muted); opacity: 0.5; }
+.pos-dot { display: inline-grid; place-items: center; min-width: 34px; height: 24px; border-radius: 8px; color: #fff; font-size: 0.68rem; font-weight: 800; }
+.tc-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.4rem; }
+.tc-score { font-size: 2.2rem; font-weight: 800; line-height: 1; }
+.tc-score small { font-size: 0.85rem; color: var(--muted); font-weight: 700; margin-left: 2px; }
+
+/* ---------- History: trade market and verdicts ---------- */
+.mkt-axis { display: flex; justify-content: space-between; margin: 0 7.5rem 0.4rem 12rem; font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.mkt-row { display: grid; grid-template-columns: 11.5rem 1fr 4.5rem 3.2rem; align-items: center; gap: 0.6rem; margin: 0.55rem 0; }
+.mkt-name { font-size: 0.86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mkt-pct { text-align: right; font-size: 0.95rem; }
+.mkt-n { text-align: right; }
+.verdicts { display: flex; gap: 0.7rem; flex-wrap: wrap; margin: -0.3rem 0 0.8rem; }
+.verdict { background: var(--surface-2); border-radius: 12px; padding: 0.45rem 0.8rem; display: flex; flex-direction: column; gap: 0.1rem; }
+.verdict small { font-size: 0.62rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.verdict b { font-size: 0.88rem; }
+@media (max-width: 900px) {
+  .mkt-axis { margin: 0 0 0.4rem; }
+  .mkt-row { grid-template-columns: 7rem 1fr 4rem; }
+  .mkt-n { display: none; }
+}

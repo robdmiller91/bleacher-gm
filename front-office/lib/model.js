@@ -265,8 +265,9 @@ const BRACKETS = {
 
 // Plays out a bracket (Sleeper's own once the playoffs are set, keeping any decided results) and
 // returns each team's final place. Teams knocked out without a placement game rank by the round they
-// reached, then by seed.
-function playBracket(bracket, seedOf, strength, rand) {
+// reached, then by seed. `low` plays a toilet bowl: the lower score advances (Sleeper records it as the
+// match's `w`), and place 1 is last place.
+function playBracket(bracket, seedOf, strength, rand, low = false) {
   const won = {};
   const lost = {};
   const place = {};
@@ -287,7 +288,7 @@ function playBracket(bracket, seedOf, strength, rand) {
     if (w !== a && w !== b) {
       const sa = gauss(strength[a]?.mean ?? 100, strength[a]?.sd ?? 25, rand);
       const sb = gauss(strength[b]?.mean ?? 100, strength[b]?.sd ?? 25, rand);
-      w = sa >= sb ? a : b;
+      w = sa >= sb !== low ? a : b;
     }
     const l = w === a ? b : a;
     won[g.m] = w;
@@ -308,24 +309,40 @@ function playBracket(bracket, seedOf, strength, rand) {
 // season and the playoffs many times, then applies the usual dynasty rule: teams that miss the
 // playoffs pick first, worst record first (fewer points breaks ties), and playoff teams pick by where
 // they finish (the champion last). Seeds follow record, then points, as in simulatePlayoffOdds.
-// `bracket` is Sleeper's winners bracket (empty until the playoffs are set); once it's set its teams
-// are the field and decided games count. Seeded, so the same standings always give the same order.
-// Returns the order (first pick first), each team's average slot, and the slots it lands in 80% of the time.
-export function projectDraftOrder({ teams, weekly, currentWeek, playoffWeekStart, playoffTeams, bracket = [], seed = "", trials = 4000 }) {
+// With `toiletBowl` on, the teams that miss the playoffs play Sleeper's toilet bowl (worst record is
+// seed 1, the loser advances) and its last-place finisher picks first; the rest still go by record.
+// That matches every slot of this league's 2026 draft.
+// `bracket` / `losersBracket` are Sleeper's brackets (empty until the playoffs are set); once set,
+// their teams are the field and decided games count. Seeded, so the same standings always give the same order.
+// Returns the order (first pick first), each team's average slot, the slots it lands in 80% of the time,
+// and each team's season odds (playoff and title %, projected wins, most likely regular-season finish).
+export function projectDraftOrder({
+  teams, weekly, currentWeek, playoffWeekStart, playoffTeams, bracket = [], losersBracket = [], toiletBowl = true, seed = "", trials = 4000,
+}) {
   const n = teams.length;
   const ids = teams.map((t) => t.rosterId);
   const strength = teamStrength(teams, weekly, currentWeek);
   const pairs = remainingPairs(weekly, currentWeek, playoffWeekStart);
   const P = Math.min(playoffTeams || 0, n);
   const num = (x) => (x != null && typeof x !== "object" ? Number(x) : null);
-  const real = (Array.isArray(bracket) ? bracket : [])
+  const clean = (b) => (Array.isArray(b) ? b : [])
     .filter((g) => g && g.r && g.m)
     .map((g) => ({ ...g, t1: num(g.t1), t2: num(g.t2), t1_from: g.t1_from || null, t2_from: g.t2_from || null }));
-  const realField = [...new Set(real.flatMap((g) => [g.t1, g.t2]).filter((x) => x != null && ids.includes(x)))];
+  const fieldOf = (games) => [...new Set(games.flatMap((g) => [g.t1, g.t2]).filter((x) => x != null && ids.includes(x)))];
+  const real = clean(bracket);
+  const realField = fieldOf(real);
   const useReal = realField.length > 0;
+  const realToilet = clean(losersBracket);
+  const useRealToilet = fieldOf(realToilet).length > 0;
+  const fromTemplate = (tmpl, seedOf) => {
+    const bySeed = Object.fromEntries(Object.entries(seedOf).map(([rid, s]) => [s, Number(rid)]));
+    return tmpl.map((g) => ({ ...g, t1: typeof g.t1 === "number" ? bySeed[g.t1] : g.t1, t2: typeof g.t2 === "number" ? bySeed[g.t2] : g.t2 }));
+  };
   const template = BRACKETS[P];
   const rand = seededRandom(seed);
   const counts = Object.fromEntries(ids.map((rid) => [rid, Array(n + 1).fill(0)]));
+  // Season odds from the same simulations: playoffs, title, final wins and regular-season finish.
+  const tally = Object.fromEntries(ids.map((rid) => [rid, { playoffs: 0, title: 0, wins: 0, finish: Array(n + 1).fill(0) }]));
 
   for (let i = 0; i < trials; i++) {
     const wins = {};
@@ -348,13 +365,26 @@ export function projectDraftOrder({ teams, weekly, currentWeek, playoffWeekStart
     const seedOf = Object.fromEntries(ranked.filter((rid) => inField.has(rid)).map((rid, k) => [rid, k + 1]));
     let place;
     if (useReal) place = playBracket(real, seedOf, strength, rand);
-    else if (template) {
-      const bySeed = Object.fromEntries(Object.entries(seedOf).map(([rid, s]) => [s, Number(rid)]));
-      const at = (t) => (typeof t === "number" ? bySeed[t] : t);
-      place = playBracket(template.map((g) => ({ ...g, t1: at(g.t1), t2: at(g.t2) })), seedOf, strength, rand);
-    } else place = seedOf; // other playoff sizes: finish in seed order
-    ranked.filter((rid) => !inField.has(rid)).reverse().forEach((rid, k) => counts[rid][k + 1]++); // worst record first
+    else if (template) place = playBracket(fromTemplate(template, seedOf), seedOf, strength, rand);
+    else place = seedOf; // other playoff sizes: finish in seed order
+    const out = ranked.filter((rid) => !inField.has(rid)).reverse(); // worst record first
+    if (toiletBowl && out.length > 1) {
+      const tSeed = Object.fromEntries(out.map((rid, k) => [rid, k + 1]));
+      const tmpl = BRACKETS[out.length];
+      const tp = useRealToilet ? playBracket(realToilet, tSeed, strength, rand, true)
+        : tmpl ? playBracket(fromTemplate(tmpl, tSeed), tSeed, strength, rand, true) : null;
+      const last = tp ? out.find((rid) => tp[rid] === 1) : null;
+      if (last != null) out.splice(out.indexOf(last), 1), out.unshift(last);
+    }
+    out.forEach((rid, k) => counts[rid][k + 1]++);
     for (const rid of field) counts[rid][n + 1 - place[rid]]++;
+    ranked.forEach((rid, k) => {
+      const t = tally[rid];
+      t.wins += wins[rid];
+      t.finish[k + 1]++;
+      if (inField.has(rid)) t.playoffs++;
+      if (inField.has(rid) && place[rid] === 1) t.title++;
+    });
   }
 
   const mean = {};
@@ -373,7 +403,12 @@ export function projectDraftOrder({ teams, weekly, currentWeek, playoffWeekStart
     range[rid] = [lo, hi];
   }
   const order = [...ids].sort((a, b) => mean[a] - mean[b]);
-  return { order, mean, range };
+  const odds = Object.fromEntries(ids.map((rid) => {
+    const t = tally[rid];
+    const finish = t.finish.indexOf(Math.max(...t.finish.slice(1)));
+    return [rid, { playoffs: (t.playoffs / trials) * 100, title: (t.title / trials) * 100, wins: t.wins / trials, finish }];
+  }));
+  return { order, mean, range, odds };
 }
 
 // Age curves from the Streamlit app's POSITION_AGE_CURVES.

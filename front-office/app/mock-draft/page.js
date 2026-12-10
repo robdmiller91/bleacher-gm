@@ -289,7 +289,7 @@ function SettingsModal({ state, locked, league, onApply, onClose, tab, setTab })
                   sub="Load the league's teams, 2027 order and current pick owners automatically. Turn off for a generic mock."
                 />
               )}
-              {league && <p className="muted small">League order uses {officialOrder ? "Sleeper's official 2027 draft order" : "a projection that plays out the rest of the season and the playoffs from current standings (teams that miss the playoffs pick first, worst record first; playoff teams pick by where they finish)"}; traded picks move with their new owner.</p>}
+              {league && <p className="muted small">League order uses {officialOrder ? "Sleeper's official 2027 draft order" : "a projection that plays out the rest of the season and the playoffs from current standings (teams that miss the playoffs pick first: last place in the toilet bowl gets 1.01, then worst record; playoff teams pick by where they finish)"}; traded picks move with their new owner.</p>}
               <div className="md-order">
                 {teams.map((t, i) => (
                   <div key={i} className="md-order-row">

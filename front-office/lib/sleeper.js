@@ -155,7 +155,7 @@ async function draftedSeasons(drafts, totalTeams) {
 
 export async function buildLeague(leagueId, userId) {
   const base = `${SLEEPER}/league/${leagueId}`;
-  const [league, users, rosters, tradedPicks, drafts, state, winnersBracket] = await Promise.all([
+  const [league, users, rosters, tradedPicks, drafts, state, winnersBracket, losersBracket] = await Promise.all([
     getJSON(base),
     getJSON(`${base}/users`),
     getJSON(`${base}/rosters`),
@@ -163,6 +163,7 @@ export async function buildLeague(leagueId, userId) {
     safeJSON(`${base}/drafts`, []),
     safeJSON(`${SLEEPER}/state/nfl`, {}),
     safeJSON(`${base}/winners_bracket`, []),
+    safeJSON(`${base}/losers_bracket`, []),
   ]);
 
   const settings = league.settings || {};
@@ -326,10 +327,11 @@ export async function buildLeague(leagueId, userId) {
 
   // Until Sleeper has an official order: play out the rest of the season and the playoffs from the
   // current standings (projectDraftOrder in lib/model.js). Teams that miss the playoffs pick first,
-  // worst record first; playoff teams pick by where they finish, the champion last.
+  // worst record first, except that last place in the toilet bowl picks 1.01; playoff teams pick by
+  // where they finish, the champion last.
   const projection = projectDraftOrder({
     teams: teamsBase, weekly, currentWeek, playoffWeekStart, playoffTeams,
-    bracket: winnersBracket, seed: `${leagueId}|${season}|${currentWeek}`,
+    bracket: winnersBracket, losersBracket, seed: `${leagueId}|${season}|${currentWeek}`,
   });
   const estimateOrder = projection.order;
   const slotOrder = (s) => {
@@ -429,6 +431,7 @@ export async function buildLeague(leagueId, userId) {
     players,
     picks,
     weekly,
+    seasonOdds: projection.odds,
     updatedAt: new Date().toISOString(),
   };
 }

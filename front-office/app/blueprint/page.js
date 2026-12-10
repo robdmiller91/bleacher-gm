@@ -6,6 +6,8 @@ import { useApp } from "@/components/AppShell";
 import { Icon, Img, PageHead, Pos, TeamSelect, useCornerstones } from "@/components/ui";
 import { GradeCircle, Legend, ShareCard, TrajectoryChart } from "@/components/charts";
 import { PickIcon } from "@/components/assets";
+import { BalanceCard, BenchDepthCard, SeasonOdds, TradeCurrencyCard, ValueProductionChart } from "@/components/TeamReport";
+import { benchDepth, pickEquivalent, positionalBalance, tradeCurrency, valueChange, valueVsProduction } from "@/lib/teamReport";
 import {
   OUTLOOK_COLORS, POSITIONS, POS_VAR, WINDOW_POS, fmt, gradeFromRank, optimalStarters, outlookLabels,
   ordinal, rosterArchetype, shareOf, slotRangeLabel, starterValueTotals, trajectory,
@@ -67,6 +69,18 @@ export default function Blueprint() {
   const myPicks = data.picks.filter((k) => k.owner === team.rosterId);
   const pickSeasons = [...new Set(myPicks.map((k) => k.season))].sort().slice(0, 3);
   const isMe = team.rosterId === data.me;
+
+  // ---- Team report: odds, value vs production, balance, depth, trade currency ----
+  const inSeason = data.state.seasonType === "regular" || data.state.seasonType === "post";
+  const vp = useMemo(() => valueVsProduction(data), [data]);
+  const balance = useMemo(() => positionalBalance(data, team.rosterId), [data, team.rosterId]);
+  const depth = useMemo(() => benchDepth(data, team.rosterId), [data, team.rosterId]);
+  const currency = useMemo(() => {
+    const byValue = (rid) => optimalStarters(Object.values(data.players).filter((p) => p.owner === rid), lg.rosterPositions);
+    return tradeCurrency(data, team.rosterId, byValue);
+  }, [data, team.rosterId, lg.rosterPositions]);
+  const change = useMemo(() => valueChange(data), [data]);
+  const pointsShare = shareOf(Object.fromEntries(data.teams.map((t) => [t.rosterId, t.fpts || 0])), team.rosterId);
 
   // ---- Trade strategy ----
   const lookToTrade = useMemo(() => {
@@ -142,7 +156,43 @@ export default function Blueprint() {
             <ShareCard kind="value" label="Value share" pct={valueShare.pct} rank={valueShare.rank} />
             <ShareCard kind="production" label="Starter share" pct={starterShare.pct} rank={starterShare.rank} />
           </div>
+          <div className="list-row">
+            <span style={{ flex: 1 }}>Points share this season</span>
+            <b>{pointsShare.pct.toFixed(1)}%</b>
+            <span className="muted small">#{pointsShare.rank}</span>
+          </div>
+          <div className="list-row">
+            <span style={{ flex: 1 }}>Player value, last 30 days</span>
+            <b style={{ color: change[team.rosterId]?.change >= 0 ? "var(--good)" : "var(--bad)" }}>
+              {change[team.rosterId] ? `${change[team.rosterId].change >= 0 ? "+" : "−"}${Math.abs(change[team.rosterId].change).toFixed(1)}%` : "—"}
+            </b>
+            <span className="muted small">#{change[team.rosterId]?.rank ?? "—"}</span>
+          </div>
           <p className="muted small" style={{ marginBottom: 0 }}>Starter share counts only the best possible starting lineup by dynasty value, so bench depth is excluded.</p>
+        </div>
+      </div>
+
+      {inSeason && <SeasonOdds odds={data.seasonOdds?.[team.rosterId]} team={team} n={n} />}
+
+      <div className="dash-grid">
+        <div className="card">
+          <div className="card-title"><h3>Value × Production</h3><span className="muted small">dynasty value across · points a week up</span></div>
+          <ValueProductionChart report={vp} teamId={team.rosterId} />
+        </div>
+        <div className="card">
+          <div className="card-title"><h3>Positional Balance</h3><span className="muted small">vs league average</span></div>
+          <BalanceCard rows={balance} />
+        </div>
+      </div>
+
+      <div className="dash-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+        <div className="card">
+          <div className="card-title"><h3>Bench Depth</h3><span className="chip">{depth.rows.filter((r) => r.covered).length} of {depth.rows.length} covered</span></div>
+          <BenchDepthCard depth={depth} n={n} />
+        </div>
+        <div className="card">
+          <div className="card-title"><h3>Trade Currency</h3><span className="muted small">what you can deal from</span></div>
+          <TradeCurrencyCard cur={currency} />
         </div>
       </div>
 
@@ -183,6 +233,10 @@ export default function Blueprint() {
                     <span className="muted small" style={{ display: "block" }}>
                       {k.slotLabel ? `${k.officialSlot ? "" : "Proj "}${k.slotLabel}${slotRangeLabel(k)}` : "Slot TBD"}{k.traded ? ` · via ${k.originalName}` : ""}
                     </span>
+                    {(() => {
+                      const eq = pickEquivalent(k.value, data.players);
+                      return eq ? <span className="muted small" style={{ display: "block" }}>Worth about the #{eq.ovrRank} player ({eq.name})</span> : null;
+                    })()}
                   </span>
                   <b>{fmt(k.value)}</b>
                 </div>
