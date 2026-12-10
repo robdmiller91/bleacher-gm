@@ -1475,3 +1475,6 @@ a.md-pl-name:hover { color: var(--accent); }
   .mkt-row { grid-template-columns: 7rem 1fr 4rem; }
   .mkt-n { display: none; }
 }
+
+/* Dashboard standings */
+.st-avatar { width: 30px; height: 30px; border-radius: 9px; object-fit: cover; background: var(--surface-3); flex-shrink: 0; }

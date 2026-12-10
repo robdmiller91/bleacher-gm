@@ -82,6 +82,94 @@ function PointsChart({ mine, median }) {
   );
 }
 
+// League standings: record, points for and against, the last five results and playoff odds.
+// A line marks the playoff cut; click a team to see its dashboard.
+function Standings({ data, live, odds, selected, onSelect }) {
+  const playoffWeekStart = data.league.playoffWeekStart || 99;
+  const done = data.weekly.filter((w) => w.week < data.state.week && w.week < playoffWeekStart && w.points > 0 && w.matchupId != null);
+  const form = (rid) =>
+    done
+      .filter((w) => w.rosterId === rid)
+      .sort((a, b) => a.week - b.week)
+      .map((w) => {
+        const o = done.find((x) => x.week === w.week && x.matchupId === w.matchupId && x.rosterId !== rid);
+        return o ? { week: w.week, res: w.points > o.points ? "W" : w.points < o.points ? "L" : "T", pts: w.points, opp: o.points } : null;
+      })
+      .filter(Boolean)
+      .slice(-5);
+  const rows = data.teams
+    .map((t) => {
+      const r = live?.records?.[t.rosterId] || t;
+      return { t, wins: r.wins, losses: r.losses, ties: r.ties || 0, form: form(t.rosterId) };
+    })
+    .sort((a, b) => b.wins - a.wins || a.losses - b.losses || b.t.fpts - a.t.fpts);
+  const cut = data.league.playoffTeams;
+  const color = { W: "var(--good)", L: "var(--bad)", T: "var(--muted)" };
+  return (
+    <div className="card" style={{ marginTop: "1rem" }}>
+      <div className="card-title">
+        <h3>League Standings</h3>
+        <span className="muted small">top {cut} make the playoffs</span>
+      </div>
+      <div className="table-wrap">
+        <table className="t">
+          <thead>
+            <tr>
+              <th className="rnk">#</th>
+              <th>Team</th>
+              <th className="c">Record</th>
+              <th className="c">PF</th>
+              <th className="c">PA</th>
+              <th className="c">Last 5</th>
+              <th className="c">Playoff %</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => {
+              const me = r.t.rosterId === data.me;
+              const sel = r.t.rosterId === selected;
+              const p = odds[r.t.rosterId];
+              const line = i === cut - 1 && i < rows.length - 1 ? "2px dashed var(--accent)" : undefined;
+              const td = { borderBottom: line, background: sel ? "var(--accent-soft)" : undefined };
+              return (
+                <tr key={r.t.rosterId} onClick={() => onSelect(r.t.rosterId)} style={{ cursor: "pointer" }}>
+                  <td className="rnk" style={td}>{i + 1}</td>
+                  <td style={td}>
+                    <span style={{ display: "flex", alignItems: "center", gap: "0.55rem" }}>
+                      <Img src={r.t.avatar} className="st-avatar" />
+                      <span>
+                        <b>{r.t.name}</b>{me ? <span className="chip accent" style={{ marginLeft: 6 }}>You</span> : null}
+                        <span className="muted small" style={{ display: "block" }}>{r.t.manager}</span>
+                      </span>
+                    </span>
+                  </td>
+                  <td className="c" style={td}><b>{r.wins}-{r.losses}{r.ties ? `-${r.ties}` : ""}</b></td>
+                  <td className="c" style={td}>{r.t.fpts.toFixed(1)}</td>
+                  <td className="c muted" style={td}>{r.t.fptsAgainst.toFixed(1)}</td>
+                  <td className="c" style={td}>
+                    <span style={{ display: "inline-flex", gap: 3 }}>
+                      {r.form.map((f) => (
+                        <b key={f.week} title={`Week ${f.week}: ${f.pts.toFixed(1)}–${f.opp.toFixed(1)}`} style={{ color: color[f.res], fontSize: "0.75rem", width: 12 }}>{f.res}</b>
+                      ))}
+                      {!r.form.length && <span className="muted">—</span>}
+                    </span>
+                  </td>
+                  <td className="c" style={td}>
+                    {p == null ? "—" : <b style={{ color: p >= 50 ? "var(--good)" : p >= 10 ? "var(--accent)" : "var(--bad)" }}>{p >= 99.5 ? ">99" : p > 0 && p < 0.5 ? "<1" : Math.round(p)}%</b>}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted small" style={{ marginBottom: 0 }}>
+        Ties broken by points for. The dashed line is the playoff cut. Click a team to load its dashboard.
+      </p>
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const { data, live } = useApp();
   const [teamId, setTeamId] = useState(data.me ?? data.teams[0].rosterId);
@@ -157,6 +245,8 @@ export default function Dashboard() {
         <Stat icon="trophy" label="Playoff Odds" value={`${Math.round(odds[team.rosterId] ?? 0)}%`} />
         <Stat icon="bolt" label="Dynasty Rank" value={`#${team.totalValueRank}`} extra={team.window} />
       </div>
+
+      <Standings data={data} live={live} odds={odds} selected={team.rosterId} onSelect={setTeamId} />
 
       <div className="dash-grid">
         <div className="card">
