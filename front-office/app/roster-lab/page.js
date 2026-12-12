@@ -5,6 +5,7 @@ import { useApp } from "@/components/AppShell";
 import { Img, PageHead, Pos, TeamSelect } from "@/components/ui";
 import { Legend, TrajectoryChart } from "@/components/charts";
 import { ImpactPanel } from "@/components/ImpactPanel";
+import LeagueShares from "@/components/LeagueShares";
 import { PickIcon } from "@/components/assets";
 import {
   applyMoves, devyAssets, fmt, parseCsv, pickAsset, playerAsset, trajectory,
@@ -208,6 +209,15 @@ export default function RosterLab() {
         <div style={{ height: "1rem" }} />
       )}
       <ImpactPanel data={data} rosterId={tab === "partner" && partner ? partner : me} after={result?.teams} afterPlayers={result?.players} />
+
+      <LeagueShares
+        data={data}
+        after={result?.teams}
+        afterPlayers={result?.players}
+        highlight={partner ? [me, partner] : [me]}
+        title={result ? "League Share: Before → After" : "League Share"}
+        note={result && !partner ? "With no partner, free agents and college prospects you add bring new value into the league, and assets you give up leave it, so every team's share shifts a little." : ""}
+      />
 
       <div className="dash-grid">
         <div className="card">

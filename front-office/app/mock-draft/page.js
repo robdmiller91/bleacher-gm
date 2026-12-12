@@ -5,6 +5,7 @@ import { useApp } from "@/components/AppShell";
 import { Icon, Img } from "@/components/ui";
 import { Monogram, TierBadge } from "@/components/prospects";
 import { ImpactPanel } from "@/components/ImpactPanel";
+import LeagueShares from "@/components/LeagueShares";
 import ProspectModal from "@/components/ProspectModal";
 import { fmt, heightLabel, ordinal, parseCsv, POS_VAR } from "@/lib/model";
 import { PROSPECT_CLASS, loadProspectData, slug } from "@/lib/prospects";
@@ -436,6 +437,14 @@ function DraftSummary({ league, summary, onOpen }) {
           <ImpactPanel data={league} rosterId={league.me} after={summary.teams} afterPlayers={summary.players} />
         </>
       )}
+      <LeagueShares
+        data={league}
+        after={summary.teams}
+        afterPlayers={summary.players}
+        highlight={league.me != null ? [league.me] : []}
+        title="What this class does to every team's league share"
+        note="Drafted rookies replace the picks used on them, at the value of their Mock ADP slot."
+      />
       <p className="muted small">
         Pick values are FantasyCalc's prices for this league's {PROSPECT_CLASS} picks. A rookie's value is what the pick at the player's Mock ADP is worth (the same way Roster Lab prices devy prospects), so Net shows whether a team got its player later than the market would take him. Drafted players replace the picks used to take them, so everything else on each roster stays at today's values. Team value is the whole roster (players plus remaining picks) after the draft, with the change from before it.
         {unpriced > 0 && ` ${unpriced} pick${unpriced === 1 ? " isn't" : "s aren't"} priced: defenders (FantasyCalc has no IDP values) and picks the league has no price for.`}

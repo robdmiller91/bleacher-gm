@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useApp } from "@/components/AppShell";
+import LeagueShares from "@/components/LeagueShares";
 import { Icon, Img, PageHead, PlayerCell, Pos, TeamSelect, Trend } from "@/components/ui";
 import { POS_VAR, WINDOW_POS, fmt, ordinal, quantile, simulatePlayoffOdds, winProb } from "@/lib/model";
 
@@ -247,6 +248,8 @@ export default function Dashboard() {
       </div>
 
       <Standings data={data} live={live} odds={odds} selected={team.rosterId} onSelect={setTeamId} />
+
+      <LeagueShares data={data} highlight={[team.rosterId]} onSelect={setTeamId} />
 
       <div className="dash-grid">
         <div className="card">

@@ -7,6 +7,7 @@ import { Img, PageHead } from "@/components/ui";
 import { AssetPanel, PickIcon } from "@/components/assets";
 import RosterViewer from "@/components/RosterViewer";
 import TradeFinder from "@/components/TradeFinder";
+import LeagueShares from "@/components/LeagueShares";
 import { applyMoves, fmt, ordinal, teamAssets } from "@/lib/model";
 
 export default function Trade() {
@@ -39,12 +40,13 @@ export default function Trade() {
   const diff = getTotal - giveTotal;
   const pct = diff / Math.max(giveTotal, getTotal, 1);
 
-  const after = useMemo(
-    () => (giveAssets.length || getAssets.length ? applyMoves(data, giveAssets, getAssets, me, partner).teams : null),
+  const moved = useMemo(
+    () => (giveAssets.length || getAssets.length ? applyMoves(data, giveAssets, getAssets, me, partner) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data, give.join(), get.join(), partner, me],
   );
 
+  const after = moved?.teams || null;
   const ready = giveAssets.length && getAssets.length;
   const verdict = !ready ? "Add assets to both sides" : Math.abs(pct) < 0.05 ? "Fair trade" : diff > 0 ? `You win by ${fmt(diff)}` : `You overpay by ${fmt(-diff)}`;
   const verdictColor = !ready ? "var(--muted)" : Math.abs(pct) < 0.05 ? "var(--accent)" : diff > 0 ? "var(--good)" : "var(--bad)";
@@ -192,6 +194,15 @@ export default function Trade() {
           }
         />
       </div>
+
+      <LeagueShares
+        data={data}
+        after={moved?.teams}
+        afterPlayers={moved?.players}
+        highlight={[me, partner]}
+        title={moved ? "League Share: Before → After" : "League Share"}
+        note={moved ? "Value share only moves for the two teams in the trade. Starter share can nudge everyone else, because the league's total starting value changes when a player moves into or out of a lineup." : "Add assets to the trade to see how it moves both teams."}
+      />
 
       <TradeFinder
         data={data}
