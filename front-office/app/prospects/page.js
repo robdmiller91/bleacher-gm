@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BoardView, GlossaryView, RankingsView, ReportCard } from "@/components/prospects";
+import AlphaFinder from "@/components/AlphaFinder";
 import { PROSPECT_CLASS, loadProspectData } from "@/lib/prospects";
 
 const POSITIONS = ["QB", "RB", "WR", "TE"];
-const VIEWS = ["board", "rankings", "glossary"];
+const VIEWS = ["board", "rankings", "alpha", "glossary"];
 
 // What's on screen lives in the URL (?view=, ?pos=, ?class=, ?p=) so any page can be linked or refreshed.
 function readUrl() {
@@ -21,7 +22,7 @@ function writeUrl({ view, pos, year, open }) {
   const url = new URL(window.location.href);
   const set = (k, v, dflt) => (v && v !== dflt ? url.searchParams.set(k, v) : url.searchParams.delete(k));
   set("view", view, "board");
-  set("pos", view === "rankings" || view === "glossary" ? pos : null);
+  set("pos", view === "board" ? null : pos);
   set("class", view === "board" ? year : null, PROSPECT_CLASS);
   set("p", open);
   window.history.replaceState(null, "", url);
@@ -160,7 +161,7 @@ export default function Prospects() {
             key={p}
             className={`px-pos-pill${!current && view !== "board" && pos === p ? " on" : ""}`}
             style={{ "--c": `var(--${p.toLowerCase()})` }}
-            onClick={() => go({ view: view === "glossary" ? "glossary" : "rankings", pos: p })}
+            onClick={() => go({ view: view === "glossary" || (view === "alpha" && p !== "QB") ? view : "rankings", pos: p })}
           >
             {p}
           </button>
@@ -169,6 +170,7 @@ export default function Prospects() {
       </header>
       <nav className="px-subnav">
         <button className={tab === "rankings" ? "on" : ""} onClick={() => go({ view: "rankings" })}>Rankings</button>
+        <button className={tab === "alpha" ? "on" : ""} onClick={() => go({ view: "alpha", pos: pos === "QB" ? "WR" : pos })}>Alpha Finder</button>
         {current && <button className="on">Report card</button>}
         <button className={tab === "glossary" ? "on" : ""} onClick={() => go({ view: "glossary" })}>Glossary</button>
       </nav>
@@ -206,6 +208,8 @@ export default function Prospects() {
           </div>
           <RankingsView key={pos} list={posList} pos={pos} onOpen={openProspect} />
         </>
+      ) : view === "alpha" ? (
+        <AlphaFinder key={pos} pos={pos === "QB" ? "WR" : pos} canOpen={(id) => everyone.some((x) => x.id === id)} onOpen={openProspect} />
       ) : (
         <>
           <div className="px-title">

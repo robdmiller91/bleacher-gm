@@ -7,6 +7,9 @@
 import { parseCsv } from "./model";
 
 export const PROSPECT_CLASS = 2027;
+// A player going back to college isn't in this draft. Start his Notes in the prospects CSV with
+// "Staying in school" and the mock draft leaves him out and Alpha Finder drops his tag.
+export const isStaying = (note) => String(note || "").startsWith("Staying in school");
 // Approximate: the 2027 NFL Draft is in late April.
 export const DRAFT_DATE = Date.UTC(2027, 3, 24);
 const YEAR_MS = 365.25 * 24 * 3600 * 1000;

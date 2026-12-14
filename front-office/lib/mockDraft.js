@@ -2,7 +2,7 @@
 // Modelled on Sleeper's mock draft room. Everything runs in the browser.
 
 import { computeTeams, prospectValue } from "./model";
-import { espnHeadshot, schoolColor, slug } from "./prospects";
+import { espnHeadshot, isStaying, schoolColor, slug } from "./prospects";
 import { boardConsensus, boardKey } from "./rookieBoards";
 
 export const POSITIONS = ["QB", "RB", "WR", "TE"];
@@ -101,7 +101,10 @@ const RISER_MAX_PICK = 100;
 
 // The draft pool: the graded class, then everyone else on the outside rookie boards, then anything
 // added by hand. Each player gets an ADP for the chosen rankings and scoring.
-export function buildPool({ prospects, boards = [], idp = [], custom, espnIds = {} }, s) {
+export function buildPool({ prospects: graded, boards = [], idp = [], custom, espnIds = {} }, s) {
+  // Players going back to college aren't in this draft, though the boards may still list them.
+  const prospects = graded.filter((x) => !isStaying(x.notes));
+  const gone = new Set(graded.filter((x) => isStaying(x.notes)).map((x) => boardKey(x.name)));
   const headshot = (name) => espnHeadshot(espnIds[slug(name)]);
   const scoring = SCORING.find((x) => x.key === s.scoring) || SCORING[0];
   const ranked = boardConsensus(boards, !!scoring.superflex);
@@ -120,6 +123,7 @@ export function buildPool({ prospects, boards = [], idp = [], custom, espnIds = 
     add({ id: x.id, name: x.name, pos: x.pos, school: x.school, color: x.color, img: x.img, x, cons: b?.cons ?? null, nfl: x.projPick ?? b?.nfl ?? x.boardRank ?? null, bgm: x.overall, ranks: b?.ranks });
   }
   for (const r of ranked) {
+    if (gone.has(r.key)) continue;
     const pos = normPos(r.pos);
     if (POSITIONS.includes(pos)) add({ id: slug(r.name), name: r.name, pos, school: r.school, color: schoolColor(r.school), img: headshot(r.name), cons: r.cons, nfl: r.nfl ?? null, bgm: null, ranks: r.ranks });
   }
@@ -171,7 +175,7 @@ export function buildPool({ prospects, boards = [], idp = [], custom, espnIds = 
   const qbBlend = !scoring.superflex && s.qbBlend > 0 ? Math.min(1, s.qbBlend) : 0;
   if (!qbBlend) return out;
   const sfAdp = Object.fromEntries(
-    buildPool({ prospects, boards, idp, custom, espnIds }, { ...s, scoring: "sf", qbBlend: 0 }).map((p) => [p.id, p.adp]),
+    buildPool({ prospects: graded, boards, idp, custom, espnIds }, { ...s, scoring: "sf", qbBlend: 0 }).map((p) => [p.id, p.adp]),
   );
   return out
     .map((p) => ({ p, eff: p.pos === "QB" && sfAdp[p.id] ? (1 - qbBlend) * p.adp + qbBlend * sfAdp[p.id] - 0.01 : p.adp }))

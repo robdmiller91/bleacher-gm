@@ -63,7 +63,7 @@ export function parseDynastyNerds(html) {
 }
 
 // Nicknames some boards use in place of the given name.
-const ALIAS = { "daylan smothers": "hollywood smothers", "deshaun bishop": "desean bishop", "jaheim white": "jahiem white", "ryan williams": "ryan coleman williams" };
+const ALIAS = { "daylan smothers": "hollywood smothers", "deshaun bishop": "desean bishop", "jaheim white": "jahiem white", "ryan williams": "ryan coleman williams", "colin dixon": "collin dixon" };
 const SUFFIX = /\b(jr|sr|ii|iii|iv|v)\b\.?/g;
 // Name key that survives "Mark Fletcher" vs "Mark Fletcher Jr." and "C.J." vs "CJ".
 export const boardKey = (name) => {

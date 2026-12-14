@@ -1478,3 +1478,10 @@ a.md-pl-name:hover { color: var(--accent); }
 
 /* Dashboard standings */
 .st-avatar { width: 30px; height: 30px; border-radius: 9px; object-fit: cover; background: var(--surface-3); flex-shrink: 0; }
+
+/* Alpha Finder */
+.alpha-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 1.4rem; }
+.alpha-detail h4 { margin: 0.4rem 0 0.5rem; }
+.alpha-trait { display: grid; grid-template-columns: 150px 1fr 56px; align-items: center; gap: 0.6rem; padding: 0.22rem 0; font-size: 0.78rem; }
+.alpha-trait b { text-align: right; }
+@media (max-width: 900px) { .alpha-detail { grid-template-columns: minmax(0, 1fr); } }
