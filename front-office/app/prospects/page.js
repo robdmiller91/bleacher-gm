@@ -161,7 +161,7 @@ export default function Prospects() {
             key={p}
             className={`px-pos-pill${!current && view !== "board" && pos === p ? " on" : ""}`}
             style={{ "--c": `var(--${p.toLowerCase()})` }}
-            onClick={() => go({ view: view === "glossary" || (view === "alpha" && p !== "QB") ? view : "rankings", pos: p })}
+            onClick={() => go({ view: view === "glossary" || view === "alpha" ? view : "rankings", pos: p })}
           >
             {p}
           </button>
@@ -170,7 +170,7 @@ export default function Prospects() {
       </header>
       <nav className="px-subnav">
         <button className={tab === "rankings" ? "on" : ""} onClick={() => go({ view: "rankings" })}>Rankings</button>
-        <button className={tab === "alpha" ? "on" : ""} onClick={() => go({ view: "alpha", pos: pos === "QB" ? "WR" : pos })}>Alpha Finder</button>
+        <button className={tab === "alpha" ? "on" : ""} onClick={() => go({ view: "alpha", pos })}>Alpha Finder</button>
         {current && <button className="on">Report card</button>}
         <button className={tab === "glossary" ? "on" : ""} onClick={() => go({ view: "glossary" })}>Glossary</button>
       </nav>
@@ -209,7 +209,7 @@ export default function Prospects() {
           <RankingsView key={pos} list={posList} pos={pos} onOpen={openProspect} />
         </>
       ) : view === "alpha" ? (
-        <AlphaFinder key={pos} pos={pos === "QB" ? "WR" : pos} canOpen={(id) => everyone.some((x) => x.id === id)} onOpen={openProspect} />
+        <AlphaFinder key={pos} pos={pos} canOpen={(id) => everyone.some((x) => x.id === id)} onOpen={openProspect} />
       ) : (
         <>
           <div className="px-title">

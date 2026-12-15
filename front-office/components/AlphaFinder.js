@@ -12,7 +12,8 @@ const rate = ({ hits, n }) => (n ? `${Math.round((hits / n) * 100)}%` : "—");
 const tone = (p) => (p == null ? "var(--muted)" : p >= ALPHA_LINE ? "var(--good)" : p >= 33 ? "var(--pk)" : "var(--bad)");
 
 function result(x, lastGraded) {
-  if (x.hit || x.top24) return `Best finish ${x.pos}${x.best}${x.top24 > 1 ? ` · ${x.top24} top-24 seasons` : ""}`;
+  if (x.pos === "QB" && (x.hit || x.top12)) return `Best finish QB${x.best}${x.top12 > 1 ? ` · ${x.top12} top-12 seasons` : ""}`;
+  if (x.pos !== "QB" && (x.hit || x.top24)) return `Best finish ${x.pos}${x.best}${x.top24 > 1 ? ` · ${x.top24} top-24 seasons` : ""}`;
   return x.year > lastGraded ? "Too early" : x.best ? `Best finish ${x.pos}${x.best}` : "No NFL finish";
 }
 
@@ -41,8 +42,9 @@ function Record({ data, pos }) {
         </table>
       </div>
       <p className="muted small" style={{ marginBottom: 0 }}>
-        Each past player is scored without using his own draft class. Most tagged players still miss, and some stars never get the tag (Puka Nacua and Tyreek Hill didn&apos;t).
+        Each past player is scored without using his own draft class. Most tagged players still miss, and some stars never get the tag ({pos === "QB" ? "Kirk Cousins and Nick Foles" : "Puka Nacua and Tyreek Hill"} didn&apos;t).
         {pos === "TE" ? " The tight end result is the least certain: in our tests it could still be chance." : ""}
+        {pos === "QB" ? ` Only ${r.all.yes.hits + r.all.no.hits} later-round QBs have hit, so treat this as a rough guide. It favors runners and can miss pure pocket passers.` : ""}
       </p>
     </div>
   );
@@ -50,6 +52,7 @@ function Record({ data, pos }) {
 
 function Detail({ x, data, canOpen, onOpen }) {
   const rb = x.pos === "RB";
+  const qb = x.pos === "QB";
   const notes = cautions(x, data.thisClass);
   return (
     <div style={{ whiteSpace: "normal", padding: "0.4rem 0 0.8rem" }}>
@@ -70,7 +73,12 @@ function Detail({ x, data, canOpen, onOpen }) {
           <div className="table-wrap">
             <table className="t">
               <thead>
-                <tr>
+                {qb ? (
+                  <tr>
+                    <th>Year</th><th className="c">Games</th><th className="c">Comp–Att</th><th className="c">Pass yds</th><th className="c">TD</th><th className="c">INT</th>
+                    <th className="c" title="ESPN Total QBR, 0 to 100">QBR</th><th className="c">Rush yds</th><th className="c">Rush TD</th>
+                  </tr>
+                ) : <tr>
                   <th>Year</th><th className="c">Games</th>
                   {rb && <><th className="c">Carries</th><th className="c">Rush yds</th></>}
                   <th className="c">Catches</th><th className="c">Rec yds</th><th className="c">TD</th>
@@ -78,10 +86,16 @@ function Detail({ x, data, canOpen, onOpen }) {
                   <th className="c" title={rb ? "Share of team scrimmage yards" : "Share of team receiving yards"}>{rb ? "Offense" : "Yards"}</th>
                   <th className="c" title="Receiving yards per team pass">Yds/pass</th>
                   {!rb && <th className="c" title="Share of games he led the team in receiving yards">Led team</th>}
-                </tr>
+                </tr>}
               </thead>
               <tbody>
-                {x.seasons.map((s) => (
+                {x.seasons.map((s) => qb ? (
+                  <tr key={s.season}>
+                    <td>{s.season}</td><td className="c">{whole(s.gp)}</td><td className="c">{whole(s.cmp)}–{whole(s.att)}</td><td className="c">{whole(s.py)}</td>
+                    <td className="c">{whole(s.ptd)}</td><td className="c">{whole(s.pint)}</td><td className="c"><b>{s.qbr == null ? "—" : s.qbr.toFixed(0)}</b></td>
+                    <td className="c">{whole(s.ruy)}</td><td className="c">{whole(s.td)}</td>
+                  </tr>
+                ) : (
                   <tr key={s.season}>
                     <td>{s.season}</td><td className="c">{whole(s.gp)}</td>
                     {rb && <><td className="c">{whole(s.car)}</td><td className="c">{whole(s.ruy)}</td></>}

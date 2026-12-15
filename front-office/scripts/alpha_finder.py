@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Alpha Finder: which later-round RBs, WRs and TEs have the college profile of past NFL stars?
+"""Alpha Finder: which later-round QBs, RBs, WRs and TEs have the college profile of past NFL stars?
 
 Writes public/data/alpha_players.csv and alpha_seasons.csv for the Prospects page (Alpha Finder tab).
 
@@ -15,8 +15,10 @@ Sources: sportsdataverse-data (ESPN college box scores, targets, recruits) and n
 Method. Per-season rates use only the games a player appeared in. Each trait is a z-score against players
 drafted after pick 32; the trait score is their plain average (no fitted weights). A logistic model on
 log(pick) + trait score gives the chance of a hit in his first three NFL seasons: a top-24 season for RB
-and WR, top-12 for TE, by PPR total or points per game (6+ games). A past class is scored by a model that
-never saw that class. The trait list was chosen on 2018-2024 drafts, then checked on 2009-2017 drafts.
+and WR, top-12 for QB and TE, by PPR total or points per game (6+ games). A past class is scored by a model that
+never saw that class; first-rounders are priced by a fit that includes past first-rounders. The trait list was chosen on 2018-2024 drafts, then checked on 2009-2017 drafts.
+Quarterbacks: only 9 of 121 later-round picks hit in 2009-2024, too few to choose traits from. Their traits are
+the five that best separated hits from misses among FIRST-round QBs, then checked on the later rounds.
 """
 import argparse, os, re, unicodedata, urllib.request, warnings
 from concurrent.futures import ThreadPoolExecutor
@@ -36,12 +38,13 @@ COLLEGE = range(FIRST_COLLEGE, CLASS)
 
 # Higher is better except NEG. boyr = college year of the first breakout season, ouths = years out of high school.
 TRAITS = {
+    "QB": ["c_qbr", "c_tds", "c_tdp", "c_rypg", "b_rypg"],
     "WR": ["c_tsh", "c_ysh", "boyr", "nbo", "c_yptpa_hard", "b_yptpa", "ouths", "rgrade"],
     "RB": ["b_yptpa", "c_recpg", "early_s", "boyr", "c_scrsh", "b_scrsh_hard", "c_ypc", "wt", "ouths", "rgrade"],
     "TE": ["early", "boyr", "c_recpg", "c_tsh", "b_yptpa", "ouths", "rgrade", "comp"],
 }
 NEG = {"boyr", "ouths"}
-HIT = {"WR": "n24", "RB": "n24", "TE": "n12"}
+HIT = {"QB": "n12", "WR": "n24", "RB": "n24", "TE": "n12"}
 BREAKOUT = {"WR": 0.20, "RB": 0.20, "TE": 0.15}  # share of team receiving yards (RB: scrimmage yards)
 ALIAS = {
     "ryanwilliams": "ryancolemanwilliams", "hollywoodbrown": "marquisebrown", "bisijohnson": "olabisijohnson",
@@ -82,15 +85,18 @@ def download():
 def load_games():
     """One row per player per game, with his team's totals, his targets and the opponent's pass defence rank."""
     out = []
-    stats = {"rec": "receptions", "ry": "receivingYards", "rtd": "receivingTouchdowns", "car": "rushingAttempts", "ruy": "rushingYards", "rutd": "rushingTouchdowns", "pr": "puntReturns", "kr": "kickReturns"}
+    stats = {"rec": "receptions", "ry": "receivingYards", "rtd": "receivingTouchdowns", "car": "rushingAttempts", "ruy": "rushingYards", "rutd": "rushingTouchdowns", "pr": "puntReturns", "kr": "kickReturns", "py": "passingYards", "ptd": "passingTouchdowns", "pint": "interceptions"}
     key = ["game_id", "team_id"]
     for y in COLLEGE:
         b = raw(f"player_box_{y}")
         for k, c in stats.items():
             b[k] = num(b[c]).fillna(0) if c in b else 0.0
-        b["patt"] = num(b["completions/passingAttempts"].astype(str).str.extract(r"^(\d+)/(\d+)$")[1]).fillna(0)
+        m = b["completions/passingAttempts"].astype(str).str.extract(r"^(\d+)/(\d+)$")
+        b["cmp"], b["patt"] = num(m[0]).fillna(0), num(m[1]).fillna(0)
+        b.loc[b.patt == 0, ["py", "ptd", "pint"]] = 0  # defenders' interceptions share that column
+        b["qbr"] = num(b.adjQBR)
         b[key + ["athlete_id"]] = b[key + ["athlete_id"]].astype(str)
-        g = b.groupby(key + ["athlete_id"]).agg(name=("athlete_name", "first"), **{k: (k, "sum") for k in [*stats, "patt"]}).reset_index()
+        g = b.groupby(key + ["athlete_id"]).agg(name=("athlete_name", "first"), qbr=("qbr", "max"), **{k: (k, "sum") for k in [*stats, "cmp", "patt"]}).reset_index()
         t = g.groupby(key).agg(T_ry=("ry", "sum"), T_rtd=("rtd", "sum"), T_patt=("patt", "sum"), T_ruy=("ruy", "sum"), T_maxry=("ry", "max")).reset_index()
         g = g.merge(t, on=key)
         opp = t[key].merge(t[key], on="game_id", suffixes=("", "_o"))
@@ -123,8 +129,8 @@ def site_players(G):
     bio = bio[bio.Position.isin(TRAITS)].set_index("Player Id")
     ss = pd.concat([hs, cs], ignore_index=True).rename(columns={"Player Id": "pid", "Season": "season"})
     ss = ss[ss.pid.isin(bio.index)].reset_index(drop=True)
-    A = G.groupby(["season", "k", "athlete_id", "team_id"]).agg(ry=("ry", "sum"), ruy=("ruy", "sum")).reset_index()
-    A = A[A.ry.abs() + A.ruy.abs() > 0]
+    A = G.groupby(["season", "k", "athlete_id", "team_id"]).agg(ry=("ry", "sum"), ruy=("ruy", "sum"), patt=("patt", "sum")).reset_index()
+    A = A[A.ry.abs() + A.ruy.abs() + A.patt > 0]
     idx, aid, tid = A.groupby(["season", "k"]).indices, [], []
     for p, y, ry, ru in zip(ss.Player, ss.season, ss["Rec Yds"], ss["Rush Yds"]):
         i = idx.get((y, nk(p)))
@@ -148,8 +154,8 @@ def older_players(G):
     tn["team_id"] = tn.team_id.astype(str)
     tn = tn.drop_duplicates("team_id").set_index("team_id").team_name
     ck = lambda s: re.sub("[^a-z]", "", str(s).lower().replace("st.", "state"))
-    A = G[G.season < SITE_DRAFT - 1].groupby(["season", "k", "athlete_id", "team_id"]).agg(ry=("ry", "sum"), ruy=("ruy", "sum")).reset_index()
-    A["tot"] = A.ry + A.ruy
+    A = G[G.season < SITE_DRAFT - 1].groupby(["season", "k", "athlete_id", "team_id"]).agg(ry=("ry", "sum"), ruy=("ruy", "sum"), py=("py", "sum")).reset_index()
+    A["tot"], A["qtot"] = A.ry + A.ruy, A.ry + A.ruy + A.py
     byk, bio, rows = A.groupby("k").indices, [], []
     for r in dp.itertuples():
         p = pl.loc[r.gsis_id] if r.gsis_id in pl.index else {}
@@ -159,7 +165,7 @@ def older_players(G):
         c = c[c.season.between(r.season - 5, r.season - 1)]
         if not len(c):
             continue
-        q = c.groupby("athlete_id").agg(tot=("tot", "sum"), last=("season", "max"), team=("team_id", "last")).reset_index()
+        q = c.groupby("athlete_id").agg(tot=("qtot" if r.position == "QB" else "tot", "sum"), last=("season", "max"), team=("team_id", "last")).reset_index()
         co = ck(r.college)
         m = q.team.map(tn).fillna("").map(lambda t: bool(co) and ck(t).startswith(co))
         z = q[m] if m.any() else q[q["last"] >= r.season - 2]
@@ -181,7 +187,12 @@ def season_traits(G, ss):
     for (pid, y), x in g.groupby(["pid", "season"]):
         n, s = len(x), x[["ry", "rec", "rtd", "car", "ruy", "rutd", "scr", "T_ry", "T_patt", "T_scr"]].sum()
         t, h = x[x.T_tar >= 10], x[x.dypa <= 0.5]
+        st = x[x.patt >= 10]  # a quarterback's rates use games with 10+ passes
+        v = st[st.qbr.notna()]
+        qb = x[["cmp", "patt", "py", "ptd", "pint"]].sum()
         out.append(dict(
+            cmp=qb.cmp, att=qb.patt, py=qb.py, ptd=qb.ptd, pint=qb.pint, starts=len(st), st_ruy=st.ruy.sum(),
+            qbr=np.average(v.qbr, weights=v.patt) if len(v) else np.nan,
             pid=pid, season=y, gp=n, rec=s.rec, ry=s.ry, td=s.rtd + s.rutd, car=s.car, ruy=s.ruy,
             yptpa=s.ry / max(s.T_patt, 1), ysh=s.ry / max(s.T_ry, 1), scrsh=s.scr / max(s.T_scr, 1), recpg=s.rec / n, lead=x.lead.mean(),
             ypc=s.ruy / s.car if s.car >= 40 else np.nan, tsh=t.tar.sum() / t.T_tar.sum() if len(t) >= 3 else np.nan,
@@ -195,6 +206,7 @@ def season_traits(G, ss):
     f = P.gp.isna()
     q, games, cr = P[f], P["Team Games"].replace(0, np.nan), P["Rush Att"]
     fill = dict(
+        cmp=P["Pass Cmp"], att=P["Pass Att"], py=P["Pass Yds"], ptd=P["Pass TD"], pint=P["Pass Int"], starts=games, st_ruy=P["Rush Yds"],
         gp=games, rec=P.Rec, ry=P["Rec Yds"], td=P["Rec TD"] + P["Rush TD"], car=cr, ruy=P["Rush Yds"],
         yptpa=P["Rec Yds"] / (P["Team Rec Yds"] / 7.4), ysh=P["Rec Yds"] / P["Team Rec Yds"], recpg=P.Rec / games,
         scrsh=(P["Rec Yds"] + P["Rush Yds"]) / (P["Team Rec Yds"] + P["Team Rush Yds"]), ypc=(P["Rush Yds"] / cr).where(cr >= 40))
@@ -229,13 +241,20 @@ def career(bio, P, R, nfl):
         for c in ("ysh", "tsh", "scrsh", "recpg", "ypc", "yptpa_hard"):
             m = x[c].notna()
             d["c_" + c] = np.average(x[c][m], weights=w[m]) if m.any() else np.nan
+        if pos == "QB":
+            n, full, v = max(x.starts.sum(), 1), x[x.att >= 100], x[x.qbr.notna() & (x.att > 0)]
+            d["c_qbr"] = np.average(v.qbr, weights=v.att) if len(v) else np.nan
+            d["c_tds"], d["c_tdp"], d["c_rypg"] = x.td.sum() / n + x.ptd.sum() / n, x.ptd.sum() / max(x.att.sum(), 1), x.st_ruy.sum() / n
+            d["b_rypg"] = (full.ruy / full.starts).max() if len(full) else np.nan
         e = q[yr[q.index] <= 2]
         d["early"], d["early_s"] = (e.ysh.max(), e.scrsh.max()) if len(e) else (0, 0)
-        k = q[(q.scrsh if pos == "RB" else q.ysh) >= BREAKOUT[pos]]
+        k = q[(q.scrsh if pos == "RB" else q.ysh) >= BREAKOUT.get(pos, 9)]
         d["boyr"], d["nbo"], d["comp"] = (yr[k.index].min() if len(k) else 6), len(k), x.gp.sum()
         d["ouths"], d["wt"], d["est"] = b["Draft Year"] - hs, num(b.Weight), x.est.mean()
         n = nfl.get(pid)
         if n is not None:
+            n = n[(n.pos == "QB") == (pos == "QB")]  # a QB who became a tight end doesn't count as a QB hit
+        if n is not None and len(n):
             a = n[n.season < b["Draft Year"] + 3]
             top = lambda z, c: int((z[["rk", "prk"]].min(axis=1) <= c).sum())
             d.update(n12=top(a, 12), n24=top(a, 24), all12=top(n, 12), all24=top(n, 24), best=n[["rk", "prk"]].min(axis=1).min())
@@ -247,12 +266,12 @@ def nfl_finishes():
     out = []
     for y in range(FIRST_DRAFT, CLASS):
         d = raw(f"stats_player_reg_{y}")
-        d = d[d.player_id.notna() & (d.games <= 18) & d.position.isin(["WR", "RB", "TE", "FB"])].copy()
+        d = d[d.player_id.notna() & (d.games <= 18) & d.position.isin(["QB", "WR", "RB", "TE", "FB"])].copy()
         d["pos"] = d.position.replace({"FB": "RB"})
         d["ppg"] = d.fantasy_points_ppr / d.games
         d["rk"] = d.groupby("pos").fantasy_points_ppr.rank(ascending=False, method="min")
         d["prk"] = d[d.games >= 6].groupby("pos").ppg.rank(ascending=False, method="min")
-        out.append(d[["player_id", "season", "rk", "prk"]])
+        out.append(d[["player_id", "season", "pos", "rk", "prk"]])
     return dict(list(pd.concat(out).groupby("player_id")))
 
 
@@ -269,8 +288,9 @@ def score(Z):
     out = []
     for pos, fs in TRAITS.items():
         D = Z[Z.Position == pos]
-        base = D[(D.Pick > 32) & (D["Draft Year"] <= CLASS - 3)].copy()
-        base["hit"] = (base[HIT[pos]].astype(float) > 0).astype(int)
+        done = D[D["Draft Year"] <= CLASS - 3].copy()
+        done["hit"] = (done[HIT[pos]].astype(float) > 0).astype(int)
+        base = done[done.Pick > 32]
         for y in sorted(D["Draft Year"].unique()):
             tr, te = base[base["Draft Year"] != y].copy(), D[D["Draft Year"] == y].copy()
             a, b = zscores(tr, te, fs)
@@ -279,6 +299,14 @@ def score(Z):
             X = lambda d: np.column_stack([np.ones(len(d)), np.log(d.Pick.astype(float)), d.t])
             te["chance"] = sm.Logit(tr.hit, X(tr)).fit(disp=0).predict(X(te))
             te["typical"] = sm.Logit(tr.hit, X(tr)[:, :2]).fit(disp=0).predict(X(te)[:, :2])
+            # Later picks say little about round 1 (they'd price a top QB near 90%), so first-rounders
+            # get their chances from a fit that includes past first-rounders.
+            top = te.Pick <= 32
+            if top.any():
+                al = done[done["Draft Year"] != y].copy()
+                al["t"] = (zscores(tr, al, fs)[1].mean(axis=1) - ca.mean()) / ca.std()
+                te.loc[top, "chance"] = sm.Logit(al.hit, X(al)).fit(disp=0).predict(X(te[top]))
+                te.loc[top, "typical"] = sm.Logit(al.hit, X(al)[:, :2]).fit(disp=0).predict(X(te[top])[:, :2])
             te["score"] = [(tr.t < v).mean() * 100 for v in te.t]
             for k in fs:
                 v, c = te[k].astype(float), tr[k].astype(float).dropna()
@@ -321,8 +349,11 @@ def main():
     T.to_csv(f"{OUT}/alpha_players.csv", index=False)
     P = pd.concat([P0, P1])
     P = P[P.pid.isin(Z.index)].sort_values(["pid", "season"])
-    S = P[["pid", "season", "gp", "rec", "ry", "car", "ruy", "td", "est"]].copy()
+    S = P[["pid", "season", "gp", "rec", "ry", "car", "ruy", "td", "est", "cmp", "att", "py", "ptd", "pint"]].copy()
     S[S.columns[2:]] = S[S.columns[2:]].round().astype("Int64")
+    pas = P.pid.map(Z.Position) == "QB"
+    S.loc[~pas, ["cmp", "att", "py", "ptd", "pint"]] = pd.NA
+    S["qbr"] = P.qbr.where(pas).astype(float).round(1)
     for k in ("tsh", "ysh", "scrsh", "yptpa", "yptpa_hard", "lead"):
         S[k] = P[k].astype(float).round(3)
     S.to_csv(f"{OUT}/alpha_seasons.csv", index=False)

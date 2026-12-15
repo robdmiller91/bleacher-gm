@@ -1,20 +1,25 @@
-// Alpha Finder: later-round RBs, WRs and TEs with the college profile of past NFL stars.
+// Alpha Finder: later-round QBs, RBs, WRs and TEs with the college profile of past NFL stars.
 // The scores come from scripts/alpha_finder.py (method and tests are described there); this file
 // only loads and summarises its two output files.
 
 import { parseCsv } from "./model";
 import { PROSPECT_CLASS, isStaying, slug } from "./prospects";
 
-export const ALPHA_POSITIONS = ["WR", "RB", "TE"];
+export const ALPHA_POSITIONS = ["QB", "WR", "RB", "TE"];
 export const ALPHA_LINE = 67; // trait score that earns the Alpha tag: the top third of past later-round picks
 export const LATE = 32; // "not a first-rounder": picked or projected after this
-export const HIT_LABEL = { WR: "top-24 WR season", RB: "top-24 RB season", TE: "top-12 TE season" };
+export const HIT_LABEL = { QB: "top-12 QB season", WR: "top-24 WR season", RB: "top-24 RB season", TE: "top-12 TE season" };
 
 const pct = (v) => `${(v * 100).toFixed(0)}%`;
 const d1 = (v) => v.toFixed(1);
 const d2 = (v) => v.toFixed(2);
 const year = (v) => (v >= 6 ? "Never" : `Year ${v}`);
 export const ALPHA_TRAITS = {
+  c_qbr: { label: "Total QBR", fmt: d1, note: "ESPN's 0-100 rating for everything he does, adjusted for opponents; career, games with 10+ passes" },
+  c_tds: { label: "Touchdowns per game", fmt: d1, note: "Passing and rushing touchdowns, career" },
+  c_tdp: { label: "Touchdown rate", fmt: (v) => `${(v * 100).toFixed(1)}%`, note: "Share of his passes that went for touchdowns, career" },
+  c_rypg: { label: "Rushing yards per game", fmt: (v) => v.toFixed(0), note: "Career; sacks count against him in college stats" },
+  b_rypg: { label: "Peak rushing yards per game", fmt: (v) => v.toFixed(0), note: "Best season with 100 or more passes" },
   c_tsh: { label: "Target share", fmt: pct, note: "Share of his team's targets in the games he played, career" },
   c_ysh: { label: "Share of passing yards", fmt: pct, note: "Share of his team's receiving yards in the games he played, career" },
   boyr: { label: "Breakout", fmt: year, note: "College year he first took over: 20% of receiving yards (WR), 20% of scrimmage yards (RB) or 15% of receiving yards (TE)" },
@@ -33,6 +38,7 @@ export const ALPHA_TRAITS = {
   comp: { label: "Games played", fmt: (v) => v.toFixed(0), note: "College games with a stat" },
 };
 export const TRAITS_BY_POS = {
+  QB: ["c_qbr", "c_tds", "c_tdp", "c_rypg", "b_rypg"],
   WR: ["c_tsh", "c_ysh", "boyr", "nbo", "c_yptpa_hard", "b_yptpa", "ouths", "rgrade"],
   RB: ["c_scrsh", "early_s", "boyr", "b_scrsh_hard", "c_recpg", "b_yptpa", "c_ypc", "wt", "ouths", "rgrade"],
   TE: ["c_tsh", "early", "boyr", "c_recpg", "b_yptpa", "comp", "ouths", "rgrade"],
@@ -53,7 +59,7 @@ export function buildAlpha(playerRows, seasonRows, bioRows = []) {
     id: r.Id, name: r.Player, pos: r.Position, school: r.School, year: num(r.Class), pick: num(r.Pick), unranked: r.Unranked === "1",
     score: num(r.Score), chance: num(r.Chance), typical: num(r.Typical), stars: num(r.Stars), games: num(r.Games), estimated: r.Estimated === "1",
     top12: num(r["Top12 All"]) || 0, top24: num(r["Top24 All"]) || 0, best: num(r.Best),
-    hit: (num(r[r.Position === "TE" ? "Top12 3yr" : "Top24 3yr"]) || 0) > 0,
+    hit: (num(r[r.Position === "TE" || r.Position === "QB" ? "Top12 3yr" : "Top24 3yr"]) || 0) > 0,
     like: (r.Like || "").split("|").filter(Boolean),
     traits: TRAITS_BY_POS[r.Position].map((k) => ({ key: k, ...ALPHA_TRAITS[k], value: num(r[k]), p: num(r[`p_${k}`]) })),
     seasons: seasons[r.Id] || [],
