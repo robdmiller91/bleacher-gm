@@ -1,13 +1,20 @@
 // Draft projections for the coming class: NFL draft slot and top-12 hit chance.
 
-// Big-board rank read as a draft slot. Rounds are taken as 32 picks.
+// Last pick of each round in the 2026 draft (7 rounds; compensatory picks make rounds 3-7 longer than 32).
+// Update after each draft. Big-board ranks past the last pick aren't a draft slot: he projects as undrafted.
+export const ROUND_ENDS = [32, 64, 100, 140, 181, 216, 257];
+export const LAST_PICK = ROUND_ENDS[ROUND_ENDS.length - 1];
+
+// Big-board rank read as a draft slot, or null when unranked or past the last pick.
 export function draftSlot(rank) {
-  if (!rank) return null;
-  return { round: Math.ceil(rank / 32), pick: ((rank - 1) % 32) + 1, overall: rank };
+  if (!rank || rank > LAST_PICK) return null;
+  const i = ROUND_ENDS.findIndex((end) => rank <= end);
+  return { round: i + 1, pick: rank - (ROUND_ENDS[i - 1] || 0), overall: rank };
 }
 
 // Chance of hearing his name called at all, from big-board rank (judgement call, not fitted):
-// a logistic centred on pick 224 (the end of round 7). Unranked prospects sit at rank 260.
+// a logistic centred on board rank 224, since boards rank more players than get drafted
+// (the draft itself runs to pick 257). Unranked prospects sit at rank 260.
 export function draftedChance(rank) {
   const r = rank || 260;
   return Math.min(99, Math.max(1, Math.round(100 / (1 + Math.exp((r - 224) / 22)))));

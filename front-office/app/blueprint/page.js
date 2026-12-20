@@ -176,7 +176,7 @@ export default function Blueprint() {
 
       <div className="dash-grid">
         <div className="card">
-          <div className="card-title"><h3>Value × Production</h3><span className="muted small">dynasty value across · points a week up</span></div>
+          <div className="card-title"><h3>Value × Production</h3><span className="muted small">every team · dynasty value across, points a week up</span></div>
           <ValueProductionChart report={vp} teamId={team.rosterId} />
         </div>
         <div className="card">

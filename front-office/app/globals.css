@@ -1485,3 +1485,9 @@ a.md-pl-name:hover { color: var(--accent); }
 .alpha-trait { display: grid; grid-template-columns: 150px 1fr 56px; align-items: center; gap: 0.6rem; padding: 0.22rem 0; font-size: 0.78rem; }
 .alpha-trait b { text-align: right; }
 @media (max-width: 900px) { .alpha-detail { grid-template-columns: minmax(0, 1fr); } }
+
+/* Value × Production groups under the chart */
+.vp-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.4rem 1.2rem; margin-top: 0.4rem; }
+.vp-groups h4 { margin: 0.6rem 0 0.1rem; font-size: 0.85rem; }
+.vp-groups p { margin: 0 0 0.3rem; }
+.vp-groups .list-row { gap: 0.6rem; padding: 0.3rem 0; }

@@ -2,6 +2,7 @@
 // These back the "Ask" tools (app/api/ask) so Claude answers from our numbers, not memory.
 
 import { PROSPECT_CLASS, closestProfiles } from "./prospects";
+import { LAST_PICK } from "./prospectTrend";
 
 const round = (v, d = 2) => (v == null || Number.isNaN(v) ? null : Math.round(v * 10 ** d) / 10 ** d);
 const norm = (s) => (s || "").toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, "").replace(/[^a-z0-9]/g, "");
@@ -12,7 +13,7 @@ export function brief(x) {
     id: x.id, name: x.name, pos: x.pos, school: x.school, class: x.draftYear,
     tier: x.tier.label, grade: round(x.grade), overall: round(x.overall, 1), z: round(x.z),
     posRankInClass: x.posRank,
-    draft: x.pick != null ? `Round ${x.draftRound}, pick ${x.pick}` : x.projPick ? `projected pick ${x.projPick}${x.landing ? ` to the ${x.landing.team}` : ""}` : "unranked",
+    draft: x.pick != null ? `Round ${x.draftRound}, pick ${x.pick}` : x.projPick > LAST_PICK ? `projected undrafted (No. ${x.projPick} on the big boards)` : x.projPick ? `projected pick ${x.projPick}${x.landing ? ` to the ${x.landing.team}` : ""}` : "unranked",
     nflOutcome: x.pick != null ? x.outcome.label.text : "not drafted yet",
   };
 }

@@ -35,28 +35,72 @@ export function SeasonOdds({ odds, team, n }) {
   );
 }
 
-// Dynasty value (across) against points per game (up), every team in the league.
+// Where a text label of `w` × `h` can sit beside a dot without covering another dot, another label
+// or a corner heading: the first free spot of right, left, above, below and the diagonals.
+const boxHit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+function placeLabels(items, taken, bounds) {
+  return items.map(({ cx, cy, r, w, h }) => {
+    const g = r + 4;
+    const spots = [
+      [cx + g, cy - h / 2], [cx - g - w, cy - h / 2], [cx - w / 2, cy - g - h], [cx - w / 2, cy + g],
+      [cx + g * 0.7, cy - g * 0.7 - h], [cx - g * 0.7 - w, cy - g * 0.7 - h], [cx + g * 0.7, cy + g * 0.7], [cx - g * 0.7 - w, cy + g * 0.7],
+    ];
+    const inside = ([x, y]) => x >= bounds.x0 && x + w <= bounds.x1 && y >= bounds.y0 && y + h <= bounds.y1;
+    const free = spots.find((s) => inside(s) && !taken.some((b) => boxHit({ x: s[0], y: s[1], w, h }, b)));
+    const [x, y] = free || spots.find(inside) || spots[0];
+    const box = { x, y, w, h };
+    taken.push(box);
+    return box;
+  });
+}
+
+// What each group usually means for trading with it.
+const QUAD_TRADE = {
+  dominant: "Rivals for the title now and later. Least need to deal.",
+  fragile: "Need to keep scoring: likely buyers of proven veterans, and may pay in picks or young players.",
+  future: "The value isn't scoring yet: may buy proven starters, or hold and wait.",
+  rebuild: "Low on both: likely sellers of veterans for picks and young players.",
+};
+
+// Dynasty value (across) against points per game (up), every team in the league, each one named.
 export function ValueProductionChart({ report, teamId }) {
   const { rows, midV, midP } = report;
   const pts = rows.filter((r) => r.ppg != null);
   const me = rows.find((r) => r.t.rosterId === teamId);
   if (pts.length < 2) return <div className="empty">This fills in once the season has a couple of weeks of scores.</div>;
-  const W = 600;
-  const H = 300;
-  const pad = { l: 44, r: 16, t: 16, b: 30 };
-  const vs = rows.map((r) => r.value);
+  const W = 640;
+  const H = 360;
+  const pad = { l: 44, r: 16, t: 30, b: 34 };
+  const vs = pts.map((r) => r.value);
   const ps = pts.map((r) => r.ppg);
-  const [v0, v1] = [Math.min(...vs) * 0.92, Math.max(...vs) * 1.05];
-  const [p0, p1] = [Math.min(...ps) - 4, Math.max(...ps) + 4];
-  const x = (v) => pad.l + ((v - v0) / (v1 - v0 || 1)) * (W - pad.l - pad.r);
-  const y = (p) => H - pad.b - ((p - p0) / (p1 - p0 || 1)) * (H - pad.t - pad.b);
+  // Extra room at the edges keeps dots clear of the corner headings.
+  const vr = Math.max(...vs) - Math.min(...vs) || 1;
+  const pr = Math.max(...ps) - Math.min(...ps) || 1;
+  const [v0, v1] = [Math.min(...vs) - vr * 0.08, Math.max(...vs) + vr * 0.08];
+  const [p0, p1] = [Math.min(...ps) - pr * 0.12, Math.max(...ps) + pr * 0.12];
+  const x = (v) => pad.l + ((v - v0) / (v1 - v0)) * (W - pad.l - pad.r);
+  const y = (p) => H - pad.b - ((p - p0) / (p1 - p0)) * (H - pad.t - pad.b);
+  // Quadrant headings sit outside the plot, above and below it.
   const corner = [
-    ["fragile", pad.l + 6, pad.t + 12, "start"],
-    ["dominant", W - pad.r - 6, pad.t + 12, "end"],
-    ["rebuild", pad.l + 6, H - pad.b - 8, "start"],
-    ["future", W - pad.r - 6, H - pad.b - 8, "end"],
+    ["fragile", pad.l, pad.t - 10, "start"],
+    ["dominant", W - pad.r, pad.t - 10, "end"],
+    ["rebuild", pad.l, H - 10, "start"],
+    ["future", W - pad.r, H - 10, "end"],
   ];
+  const rankBy = (key) => Object.fromEntries([...pts].sort((a, b) => b[key] - a[key]).map((r, i) => [r.t.rosterId, i + 1]));
+  const vRank = rankBy("value");
+  const pRank = rankBy("ppg");
+  const font = (r) => (r === me ? 11.5 : 10);
+  const order = [...(me && me.ppg != null ? [me] : []), ...pts.filter((r) => r !== me)];
+  const dots = order.map((r) => ({ r, cx: x(r.value), cy: y(r.ppg), rad: r === me ? 10 : 7 }));
+  const taken = dots.map((d) => ({ x: d.cx - d.rad - 1, y: d.cy - d.rad - 1, w: 2 * d.rad + 2, h: 2 * d.rad + 2 }));
+  const labels = placeLabels(
+    dots.map((d) => ({ cx: d.cx, cy: d.cy, r: d.rad, w: d.r.t.name.length * font(d.r) * 0.58 + 2, h: font(d.r) + 2 })),
+    taken,
+    { x0: pad.l + 2, x1: W - pad.r - 2, y0: pad.t + 2, y1: H - pad.b - 2 },
+  );
   const q = me ? QUADRANTS[me.quad] : null;
+  const groups = Object.keys(QUADRANTS).map((k) => ({ k, list: pts.filter((r) => r.quad === k).sort((a, b) => b.value - a.value) }));
   return (
     <>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Dynasty value against points per game, by team">
@@ -64,34 +108,49 @@ export function ValueProductionChart({ report, teamId }) {
         <line x1={x(midV)} x2={x(midV)} y1={pad.t} y2={H - pad.b} stroke="var(--border)" strokeDasharray="4 5" />
         <line x1={pad.l} x2={W - pad.r} y1={y(midP)} y2={y(midP)} stroke="var(--border)" strokeDasharray="4 5" />
         {corner.map(([k, cx, cy, anchor]) => (
-          <text key={k} x={cx} y={cy} textAnchor={anchor} fontSize="10.5" fontWeight="700" fill={QUADRANTS[k].color} opacity="0.85">
+          <text key={k} x={cx} y={cy} textAnchor={anchor} fontSize="10.5" fontWeight="700" fill={QUADRANTS[k].color}>
             {QUADRANTS[k].label.toUpperCase()}
           </text>
         ))}
-        {[p0 + 4, midP, p1 - 4].map((p, i) => (
+        <text x={(W + pad.l - pad.r) / 2} y={H - 10} textAnchor="middle" fontSize="10" fill="var(--muted)">less value ← dynasty value → more value</text>
+        {[Math.min(...ps), midP, Math.max(...ps)].map((p, i) => (
           <text key={i} x={pad.l - 6} y={y(p) + 4} textAnchor="end" fontSize="10" fill="var(--muted)">{p.toFixed(0)}</text>
         ))}
-        <text x={pad.l} y={H - 8} fontSize="10" fill="var(--muted)">Less value</text>
-        <text x={W - pad.r} y={H - 8} textAnchor="end" fontSize="10" fill="var(--muted)">More value →</text>
-        {pts.filter((r) => r !== me).map((r) => (
-          <circle key={r.t.rosterId} cx={x(r.value)} cy={y(r.ppg)} r="7" fill={QUADRANTS[r.quad].color} fillOpacity="0.55" stroke="var(--surface)" strokeWidth="2">
-            <title>{`${r.t.name}: ${fmt(r.value)} value · ${r.ppg.toFixed(1)} pts a week · ${QUADRANTS[r.quad].label}`}</title>
-          </circle>
-        ))}
-        {me && me.ppg != null && (
-          <g>
-            <circle cx={x(me.value)} cy={y(me.ppg)} r="11" fill="var(--accent)" stroke="var(--surface)" strokeWidth="3">
-              <title>{`${me.t.name}: ${fmt(me.value)} value · ${me.ppg.toFixed(1)} pts a week`}</title>
-            </circle>
-            <text x={x(me.value)} y={y(me.ppg) - 16} textAnchor="middle" fontSize="11.5" fontWeight="800" fill="var(--text)">{me.t.name}</text>
-          </g>
-        )}
+        {dots.map(({ r, cx, cy, rad }, i) => {
+          const mine = r === me;
+          const tip = `${r.t.name}: ${fmt(r.value)} value (#${vRank[r.t.rosterId]}) · ${r.ppg.toFixed(1)} pts a week (#${pRank[r.t.rosterId]}) · ${QUADRANTS[r.quad].label}`;
+          return (
+            <g key={r.t.rosterId}>
+              <circle cx={cx} cy={cy} r={rad} fill={mine ? "var(--accent)" : QUADRANTS[r.quad].color} fillOpacity={mine ? 1 : 0.75} stroke="var(--surface)" strokeWidth="2">
+                <title>{tip}</title>
+              </circle>
+              <text x={labels[i].x + 1} y={labels[i].y + labels[i].h - 3} fontSize={font(r)} fontWeight={mine ? 800 : 600} fill={mine ? "var(--text)" : "var(--muted)"}>
+                {r.t.name}
+              </text>
+            </g>
+          );
+        })}
       </svg>
       {q && (
-        <p className="small" style={{ marginBottom: 0 }}>
-          <b style={{ color: q.color }}>{q.label}.</b> <span className="muted">{q.note}. Lines mark the league medians ({fmt(midV)} value, {midP.toFixed(1)} points a week).</span>
+        <p className="small">
+          <b style={{ color: q.color }}>You: {q.label}.</b> <span className="muted">{q.note}. #{vRank[me.t.rosterId]} in value, #{pRank[me.t.rosterId]} in points a week. Lines mark the league medians ({fmt(midV)} value, {midP.toFixed(1)} points a week).</span>
         </p>
       )}
+      <div className="vp-groups">
+        {groups.filter((g) => g.list.length).map(({ k, list }) => (
+          <div key={k}>
+            <h4 style={{ color: QUADRANTS[k].color }}>{QUADRANTS[k].label} <span className="muted small">{list.length}</span></h4>
+            <p className="muted small">{QUAD_TRADE[k]}</p>
+            {list.map((r) => (
+              <div className="list-row" key={r.t.rosterId} style={r === me ? { fontWeight: 800 } : undefined}>
+                <span style={{ flex: 1, minWidth: 0 }}>{r.t.name}{r === me ? " (you)" : ""}</span>
+                <span className="small" title="Dynasty value rank in the league">Value #{vRank[r.t.rosterId]}</span>
+                <span className="small muted" title="Points a week and its rank in the league">{r.ppg.toFixed(1)} pts #{pRank[r.t.rosterId]}</span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
     </>
   );
 }

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Pos } from "./ui";
 import DraftOutlook from "./DraftOutlook";
+import { LAST_PICK } from "@/lib/prospectTrend";
 import { fmt, heightLabel } from "@/lib/model";
 import {
   BREAKOUT_LABEL, HYPE_GAP, METRICS, OUTCOMES, PROSPECT_CLASS, PROSPECT_TIERS, ROOM_WEIGHT, ROUND_BUCKETS, ROUND_LABELS, TIER_CUTS, UNRANKED_RANK,
@@ -57,7 +58,7 @@ export function Monogram({ x, size = 64 }) {
 // Projected (or actual) draft slot as a label, the way scouts talk about it.
 const slotLabel = (pick) =>
   !pick ? "Unranked" : pick <= 10 ? "Top 10" : pick <= 32 ? "1st Round" : pick <= 64 ? "2nd Round" : pick <= 100 ? "3rd Round" : "Day 3";
-const predraftLabel = (x) => slotLabel(isPast(x) ? x.pick : x.projPick);
+const predraftLabel = (x) => (!isPast(x) && x.projPick > LAST_PICK ? "Undrafted" : slotLabel(isPast(x) ? x.pick : x.projPick));
 
 export function GradeBar({ grade, compare }) {
   return (

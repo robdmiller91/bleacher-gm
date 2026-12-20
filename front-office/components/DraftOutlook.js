@@ -1,7 +1,7 @@
 "use client";
 
 import { PROSPECT_CLASS } from "@/lib/prospects";
-import { draftSlot, draftedChance, hitChance } from "@/lib/prospectTrend";
+import { LAST_PICK, draftSlot, draftedChance, hitChance } from "@/lib/prospectTrend";
 
 const VOLUME = { QB: ["pass attempts", "pass attempts"], RB: ["carries", "carries"], WR: ["targets", "pass attempts"], TE: ["targets", "pass attempts"] };
 
@@ -10,7 +10,10 @@ export default function DraftOutlook({ x, data }) {
   if (!x || x.draftYear !== PROSPECT_CLASS) return null;
   const slot = draftSlot(x.projPick);
   const hit = hitChance(x, data.hitRates, data.tierHits);
-  const { landing: team, early } = x;
+  const { landing: team } = x;
+  // Past results by pick only cover drafted players, so they don't apply to a projected undrafted free agent.
+  const undrafted = !slot;
+  const early = undrafted ? null : x.early;
   const range = early ? (early.to >= 999 ? `picks ${early.from}+` : `picks ${early.from}–${early.to}`) : "";
 
   return (
@@ -20,12 +23,15 @@ export default function DraftOutlook({ x, data }) {
         <div>
           <small>Hit chance</small>
           <b style={{ color: "var(--pk)" }}>{hit ? `${hit.pct}%` : "—"}</b>
-          <span>{hit ? `Top-12 season · ±${hit.pm}` : "No past comps"}</span>
+          <span>{hit ? `Top-12 season · ±${hit.pm}${undrafted ? " · if a late pick" : ""}` : "No past comps"}</span>
         </div>
         <div>
           <small>NFL draft</small>
           <b style={{ color: "var(--te)" }}>{slot ? `Rd ${slot.round} · pick ${slot.pick}` : "Undrafted"}</b>
-          <span>{slot ? `No. ${slot.overall} overall · median of ${x.boardCount} ${x.boardCount === 1 ? "source" : "sources"} · ` : ""}{draftedChance(x.projPick)}% drafted</span>
+          <span>
+            {x.projPick ? `${slot ? `No. ${x.projPick} overall` : `No. ${x.projPick} on the big boards, past the ${LAST_PICK} picks in a draft`} · median of ${x.boardCount} ${x.boardCount === 1 ? "source" : "sources"} · ` : "Not on any tracked big board · "}
+            {draftedChance(x.projPick)}% drafted
+          </span>
         </div>
         <div>
           <small>Landing spot</small>
@@ -35,7 +41,7 @@ export default function DraftOutlook({ x, data }) {
         <div>
           <small>Early production</small>
           <b style={{ fontSize: "1.1rem" }}>{early ? `${early.y1Top24}% Yr 1 · ${early.y2Top24}% Yr 2` : "—"}</b>
-          <span>{early ? `Top-24 season · ${early.n} past ${x.pos}s at ${range} · ${early.y1Ppg} PPG as rookies` : "Needs a projected pick"}</span>
+          <span>{early ? `Top-24 season · ${early.n} past ${x.pos}s at ${range} · ${early.y1Ppg} PPG as rookies` : undrafted ? "Projected undrafted: no past picks to compare" : "Needs a projected pick"}</span>
         </div>
       </div>
       {team?.leader && (
