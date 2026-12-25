@@ -30,6 +30,9 @@ export const BOARD_SOURCES = [
   // Built for superflex with TE premium, so its tight ends go a little earlier than a plain SF board's.
   { key: "dnsf", label: "Dynasty Nerds", sub: "SF/TEP rookie mock 4.0, 4 rounds (24 Nov)", sf: true, live: false, mock: true, asOf: "2026-11-24",
     url: "https://www.dynastynerds.com/mock/2027-superflex-rookie-mock-draft-4-0/" },
+  // YouTube video "NEW 2027 Dynasty Rookie Mock Draft + Landing Spots"; four QBs in round 1, so superflex.
+  { key: "dd", label: "Dynasty Domain", sub: "SF rookie mock, 2 rounds (YouTube, 24 Dec)", sf: true, live: false, mock: true, asOf: "2026-12-24",
+    url: "https://www.youtube.com/results?search_query=Dynasty+Domain+2027+dynasty+rookie+mock+draft" },
 ];
 // The NFL consensus big board: real-draft rank for everyone, and the source of the IDP pool.
 export const NFL_BOARD_URL = "https://www.nflmockdraftdatabase.com/big-boards/2027/consensus-big-board-2027";
