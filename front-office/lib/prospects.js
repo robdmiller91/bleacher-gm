@@ -426,7 +426,12 @@ export function earlyOutlook(pos, pick, rows) {
 
 // The coming class: rows from prospects_<year>.csv and prospect_seasons.csv (by player id).
 function buildProspects(bioRows, seasonsBy, now, mockRows = [], consensusRows = []) {
-  const mock = Object.fromEntries(mockRows.map((r) => [slug(r.Player), r]));
+  // Every tracked NFL mock's pick for each player (mock_picks_<year>.csv has one row per mock pick).
+  const mocks = {};
+  for (const r of mockRows.filter((r) => r.Player)) (mocks[slug(r.Player)] ||= []).push(r);
+  // How deep each mock goes, so a player projected in round 3 is counted only against the mocks that reach him.
+  const mockThrough = {};
+  for (const r of mockRows.filter((r) => r.Source)) mockThrough[r.Source] = Math.max(mockThrough[r.Source] || 0, Number(r.Through) || Number(r.Pick) || 0);
   const consensus = Object.fromEntries(consensusRows.map((r) => [slug(r.Player), r]));
   const list = bioRows.filter(isSkill).map((r) => {
     const id = slug(r.Player);
@@ -438,11 +443,18 @@ function buildProspects(bioRows, seasonsBy, now, mockRows = [], consensusRows = 
     x.boardRank = boardRank;
     x.projPick = projPick;
     x.round = projectedRound(projPick);
-    const m = mock[id];
     x.boardCount = Number(c?.Sources) || 0;
-    x.mockPick = m ? { pick: Number(m.Pick), team: m.Team } : null;
-    x.landing = m && projPick && Math.abs(projPick - Number(m.Pick)) <= LANDING_RANGE
-      ? { team: m.Team, via: m.Via, leader: m["Room Leader"], share: Number(m["Leader Share"]), volumeRank: Number(m["Volume Rank"]) }
+    x.priorPick = num(c?.["Prior Pick"]) || null;
+    // Landing spot: the newest mock that has him near his projected pick (closest pick breaks a tie).
+    const mine = (mocks[id] || []).map((m) => ({ m, pick: Number(m.Pick), off: projPick ? Math.abs(projPick - Number(m.Pick)) : Infinity }));
+    const near = mine.filter((y) => y.off <= LANDING_RANGE).sort((a, b) => (b.m.Date || "").localeCompare(a.m.Date || "") || a.off - b.off)[0];
+    const newest = [...mine].sort((a, b) => (b.m.Date || "").localeCompare(a.m.Date || ""))[0];
+    const pickOf = (y) => y && { pick: y.pick, team: y.m.Team, source: y.m.Source, date: y.m.Date };
+    x.mockPick = pickOf(near || newest) || null;
+    const reach = Object.values(mockThrough).filter((t) => !projPick || t >= projPick).length;
+    x.mockRange = mine.length ? { n: mine.length, of: Math.max(reach, mine.length), all: Object.keys(mockThrough).length, lo: Math.min(...mine.map((y) => y.pick)), hi: Math.max(...mine.map((y) => y.pick)) } : null;
+    x.landing = near
+      ? { team: near.m.Team, via: near.m.Via, leader: near.m["Room Leader"], share: Number(near.m["Leader Share"]), volumeRank: Number(near.m["Volume Rank"]) }
       : null;
     // Local photo (public/img/prospects/<id>.jpg); replaced by the ESPN college headshot when there's an ESPN id.
     x.img = r.Image || `/img/prospects/${id}.jpg`;

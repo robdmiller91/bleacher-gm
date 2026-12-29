@@ -16,7 +16,8 @@ Method. Per-season rates use only the games a player appeared in. Each trait is 
 drafted after pick 32; the trait score is their plain average (no fitted weights). A logistic model on
 log(pick) + trait score gives the chance of a hit in his first three NFL seasons: a top-24 season for RB
 and WR, top-12 for QB and TE, by PPR total or points per game (6+ games). A past class is scored by a model that
-never saw that class; first-rounders are priced by a fit that includes past first-rounders. The trait list was chosen on 2018-2024 drafts, then checked on 2009-2017 drafts.
+never saw that class; first-rounders are priced by a fit that includes past first-rounders, blended into
+the later-round fit over picks 24-40. The trait list was chosen on 2018-2024 drafts, then checked on 2009-2017 drafts.
 Quarterbacks: only 9 of 121 later-round picks hit in 2009-2024, too few to choose traits from. Their traits are
 the five that best separated hits from misses among FIRST-round QBs, then checked on the later rounds.
 """
@@ -34,6 +35,7 @@ CLASS, RAW = args.cls, args.cache
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "data")
 OUT = args.out or DATA
 FIRST_COLLEGE, FIRST_DRAFT, SITE_DRAFT = 2004, 2009, 2018  # site files cover drafts from 2018
+BLEND = (24, 40)  # picks over which the first-round fit hands over to the later-round fit (see score)
 COLLEGE = range(FIRST_COLLEGE, CLASS)
 
 # Higher is better except NEG. boyr = college year of the first breakout season, ouths = years out of high school.
@@ -300,13 +302,17 @@ def score(Z):
             te["chance"] = sm.Logit(tr.hit, X(tr)).fit(disp=0).predict(X(te))
             te["typical"] = sm.Logit(tr.hit, X(tr)[:, :2]).fit(disp=0).predict(X(te)[:, :2])
             # Later picks say little about round 1 (they'd price a top QB near 90%), so first-rounders
-            # get their chances from a fit that includes past first-rounders.
-            top = te.Pick <= 32
+            # get their chances from a fit that includes past first-rounders. Around the turn the two fits
+            # are blended (all first-round fit at BLEND[0] and before, all later fit from BLEND[1]), so a
+            # player whose projection crosses pick 32 doesn't jump by 15 points.
+            w = ((BLEND[1] - te.Pick.astype(float)) / (BLEND[1] - BLEND[0])).clip(0, 1)
+            top = w > 0
             if top.any():
                 al = done[done["Draft Year"] != y].copy()
                 al["t"] = (zscores(tr, al, fs)[1].mean(axis=1) - ca.mean()) / ca.std()
-                te.loc[top, "chance"] = sm.Logit(al.hit, X(al)).fit(disp=0).predict(X(te[top]))
-                te.loc[top, "typical"] = sm.Logit(al.hit, X(al)[:, :2]).fit(disp=0).predict(X(te[top])[:, :2])
+                for k, cols in (("chance", None), ("typical", 2)):
+                    early = sm.Logit(al.hit, X(al)[:, :cols]).fit(disp=0).predict(X(te[top])[:, :cols])
+                    te.loc[top, k] = w[top] * early + (1 - w[top]) * te.loc[top, k]
             te["score"] = [(tr.t < v).mean() * 100 for v in te.t]
             for k in fs:
                 v, c = te[k].astype(float), tr[k].astype(float).dropna()

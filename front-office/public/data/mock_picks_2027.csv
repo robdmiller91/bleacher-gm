@@ -1,33 +1,79 @@
-Pick,Team,Abbr,Via,Player,Position,School,Room Leader,Leader Share,Volume Rank
-1,Tennessee Titans,TEN,,Jeremiah Smith,WR,Ohio State,Wan'Dale Robinson,20,23
-2,New York Jets,NYJ,via LAC,Drew Mestemaker,QB,Oklahoma State,Geno Smith,94,14
-3,Miami Dolphins,MIA,,Colin Simmons,EDGE,Texas,,,
-4,Los Angeles Chargers,LAC,via NYJ,Charlie Becker,WR,Indiana,Tre Harris,16,27
-5,Philadelphia Eagles,PHI,,Dylan Stewart,EDGE,South Carolina,,,
-6,New York Jets,NYJ,via IND,Leonard Moore,CB,Notre Dame,,,
-7,Arizona Cardinals,ARI,,Jordan Seaton,OT,LSU,,,
-8,Atlanta Falcons,ATL,,CJ Carr,QB,Notre Dame,Michael Penix Jr.,81,20
-9,Houston Texans,HOU,,Zereoue Williams,OT,Utah,,,
-10,New Orleans Saints,NO,,Ashton Hampton,CB,Clemson,,,
-11,Tampa Bay Buccaneers,TB,,Chris Cole,LB,Georgia,,,
-12,Washington Commanders,WAS,,Jackson Harris,WR,LSU,Stefon Diggs,21,21
-13,Los Angeles Chargers,LAC,via DAL and NYJ,Trevor Lauck,OT/G,Iowa,,,
-14,Baltimore Ravens,BAL,,Ellis Robinson IV,CB,Georgia,,,
-15,Las Vegas Raiders,LV,,Xavier Gilliam,DT,Tennessee,,,
-16,New England Patriots,NE,,Nick Marsh,WR,Indiana,DeMario Douglas,17,15
-17,Cleveland Browns,CLE,via LAR,LaNorris Sellers,QB,South Carolina,Deshaun Watson,89,11
-18,Seattle Seahawks,SEA,,Devan Thompkins,EDGE,Alabama,,,
-19,Carolina Panthers,CAR,,Greg Johnson,C/G,Minnesota,,,
-20,Cleveland Browns,CLE,,Boubacar Traore,EDGE,Notre Dame,,,
-21,Dallas Cowboys,DAL,via GB,Will Echoles,DT,Ole Miss,,,
-22,New York Giants,NYG,,A.J. Holmes Jr.,DT,Texas Tech,,,
-23,Pittsburgh Steelers,PIT,,Reed Harris,WR,Arizona State,DK Metcalf,24,12
-24,Kansas City Chiefs,KC,,Jamari Johnson,TE,Oregon,Travis Kelce,15,22
-25,Cincinnati Bengals,CIN,,KJ Bolden,S,Georgia,,,
-26,Tennessee Titans,TEN,via CHI,Jadan Baugh,RB,Florida,Tony Pollard,69,31
-27,Philadelphia Eagles,PHI,via JAX,Kade Pieper,G/C,Iowa,,,
-28,Detroit Lions,DET,,Kelley Jones,CB,Mississippi State,,,
-29,Minnesota Vikings,MIN,,Darian Mensah,QB,Miami,Kirk Cousins,61,2
-30,Denver Broncos,DEN,,KJ Duff,WR,Rutgers,Jaylen Waddle,20,24
-31,San Francisco 49ers,SF,,Yhonzae Pierre,EDGE,Alabama,,,
-32,Buffalo Bills,BUF,,Anthonie Knapp,C/G,Notre Dame,,,
+Source,Date,Through,Pick,Team,Abbr,Via,Player,Position,School,Room Leader,Leader Share,Volume Rank,URL
+PFF (Dalton Wasserman),2026-12-28,32,1,Miami Dolphins,MIA,,Drew Mestemaker,QB,Oklahoma State,Malik Willis,59,28,https://www.pff.com/news/2027-nfl-mock-draft-drew-mestemaker-jeremiah-smith-december
+PFF (Dalton Wasserman),2026-12-28,32,2,Tennessee Titans,TEN,,Jeremiah Smith,WR,Ohio State,Carnell Tate,19,16,https://www.pff.com/news/2027-nfl-mock-draft-drew-mestemaker-jeremiah-smith-december
+PFF (Dalton Wasserman),2026-12-28,32,4,New York Jets,NYJ,via IND,Austin Simmons,QB,Missouri,Geno Smith,89,25,https://www.pff.com/news/2027-nfl-mock-draft-drew-mestemaker-jeremiah-smith-december
+PFF (Dalton Wasserman),2026-12-28,32,6,Arizona Cardinals,ARI,,CJ Carr,QB,Notre Dame,Carson Beck,32,30,https://www.pff.com/news/2027-nfl-mock-draft-drew-mestemaker-jeremiah-smith-december
+PFF (Dalton Wasserman),2026-12-28,32,7,Atlanta Falcons,ATL,,Charlie Becker,WR,Indiana,Drake London,25,1,https://www.pff.com/news/2027-nfl-mock-draft-drew-mestemaker-jeremiah-smith-december
+PFF (Dalton Wasserman),2026-12-28,32,17,Cleveland Browns,CLE,via LAR,Darian Mensah,QB,Miami,Deshaun Watson,68,18,https://www.pff.com/news/2027-nfl-mock-draft-drew-mestemaker-jeremiah-smith-december
+PFF (Dalton Wasserman),2026-12-28,32,20,Pittsburgh Steelers,PIT,,Arch Manning,QB,Texas,Aaron Rodgers,70,11,https://www.pff.com/news/2027-nfl-mock-draft-drew-mestemaker-jeremiah-smith-december
+PFF (Dalton Wasserman),2026-12-28,32,24,Seattle Seahawks,SEA,,Jackson Harris,WR,LSU,Jaxon Smith-Njigba,37,29,https://www.pff.com/news/2027-nfl-mock-draft-drew-mestemaker-jeremiah-smith-december
+PFF (Dalton Wasserman),2026-12-28,32,26,Minnesota Vikings,MIN,,Trinidad Chambliss,QB,Ole Miss,Kirk Cousins,71,2,https://www.pff.com/news/2027-nfl-mock-draft-drew-mestemaker-jeremiah-smith-december
+PFF (Dalton Wasserman),2026-12-28,32,29,Denver Broncos,DEN,,Trey'Dez Green,TE,LSU,Evan Engram,11,11,https://www.pff.com/news/2027-nfl-mock-draft-drew-mestemaker-jeremiah-smith-december
+StickToTheModel,2026-12-29,100,1,Miami Dolphins,MIA,,Drew Mestemaker,QB,Oklahoma State,Malik Willis,59,28,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,2,Tennessee Titans,TEN,,Jeremiah Smith,WR,Ohio State,Carnell Tate,19,16,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,6,Arizona Cardinals,ARI,,CJ Carr,QB,Notre Dame,Carson Beck,32,30,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,7,Atlanta Falcons,ATL,,Darian Mensah,QB,Miami,Daniel Jones,46,1,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,8,New York Jets,NYJ,,Austin Simmons,QB,Missouri,Geno Smith,89,25,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,12,Tampa Bay Buccaneers,TB,,Charlie Becker,WR,Indiana,Emeka Egbuka,21,20,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,20,New York Giants,NYG,,Ryan Coleman-Williams,WR,Alabama,Malik Nabers,29,17,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,21,Pittsburgh Steelers,PIT,,Arch Manning,QB,Texas,Aaron Rodgers,70,11,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,22,Carolina Panthers,CAR,,Nick Marsh,WR,Indiana,Tetairoa McMillan,26,8,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,26,Minnesota Vikings,MIN,,Trinidad Chambliss,QB,Ole Miss,Kirk Cousins,71,2,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,27,Philadelphia Eagles,PHI,,Jadan Baugh,RB,Florida,Saquon Barkley,34,27,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,28,Denver Broncos,DEN,,Trey'Dez Green,TE,LSU,Evan Engram,11,11,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,29,Detroit Lions,DET,,Jamari Johnson,TE,Oregon,Sam LaPorta,18,15,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,38,Atlanta Falcons,ATL,,Ryan Wingo,WR,Texas,Drake London,25,1,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,39,Indianapolis Colts,IND,,Cam Coleman,WR,Texas,Laquon Treadwell,15,32,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,42,Baltimore Ravens,BAL,,Jackson Harris,WR,LSU,Zay Flowers,26,3,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,44,Las Vegas Raiders,LV,,Reed Harris,WR,Arizona State,Tre Tucker,17,31,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,47,Washington Commanders,WAS,,Deuce Alexander,WR,Ole Miss,Stefon Diggs,21,24,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,55,Kansas City Chiefs,KC,,Luke Reynolds,TE,Virginia Tech,Travis Kelce,19,13,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,56,Seattle Seahawks,SEA,,KJ Duff,WR,Rutgers,Jaxon Smith-Njigba,37,29,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,64,San Francisco 49ers,SF,,Kewan Lacy,RB,Ole Miss,Christian McCaffrey,46,11,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,71,Minnesota Vikings,MIN,,Isaac Brown,RB,Louisville,Aaron Jones,45,15,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,87,Indianapolis Colts,IND,,Sam Leavitt,QB,LSU,Anthony Richardson,98,32,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,90,Kansas City Chiefs,KC,,Amare Thomas,WR,Houston,Josh Downs,17,13,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,92,Denver Broncos,DEN,,Wyatt Young,WR,Oklahoma State,Jaylen Waddle,20,11,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,96,Buffalo Bills,BUF,,Wayshawn Parker,RB,Utah,James Cook,65,3,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,98,Los Angeles Chargers,LAC,,Terrance Carter,TE,Texas Tech,Charlie Kolar,9,26,https://sticktothemodel.com/nfl-mock-draft
+StickToTheModel,2026-12-29,100,99,Tennessee Titans,TEN,,Ahmad Hardy,RB,Missouri,Tony Pollard,74,23,https://sticktothemodel.com/nfl-mock-draft
+Draft Wire (Curt Popejoy),2026-12-19,64,1,Miami Dolphins,MIA,,Jeremiah Smith,WR,Ohio State,Caleb Douglas,19,28,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+Draft Wire (Curt Popejoy),2026-12-19,64,5,Atlanta Falcons,ATL,,Austin Simmons,QB,Missouri,Daniel Jones,46,1,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+Draft Wire (Curt Popejoy),2026-12-19,64,6,New York Jets,NYJ,,Drew Mestemaker,QB,Oklahoma State,Geno Smith,89,25,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+Draft Wire (Curt Popejoy),2026-12-19,64,10,Arizona Cardinals,ARI,,Nick Marsh,WR,Indiana,Michael Wilson,18,30,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+Draft Wire (Curt Popejoy),2026-12-19,64,14,Las Vegas Raiders,LV,,Charlie Becker,WR,Indiana,Tre Tucker,17,31,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+Draft Wire (Curt Popejoy),2026-12-19,64,19,Carolina Panthers,CAR,,Trey'Dez Green,TE,LSU,Tommy Tremble,12,8,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+Draft Wire (Curt Popejoy),2026-12-19,64,22,Pittsburgh Steelers,PIT,,Jackson Harris,WR,LSU,DK Metcalf,23,11,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+Draft Wire (Curt Popejoy),2026-12-19,64,24,Cincinnati Bengals,CIN,,Jadan Baugh,RB,Florida,Chase Brown,48,29,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+Draft Wire (Curt Popejoy),2026-12-19,64,28,Minnesota Vikings,MIN,,CJ Carr,QB,Notre Dame,Kirk Cousins,71,2,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+Draft Wire (Curt Popejoy),2026-12-19,64,29,Denver Broncos,DEN,,Jamari Johnson,TE,Oregon,Evan Engram,11,11,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+Draft Wire (Curt Popejoy),2026-12-19,64,32,San Francisco 49ers,SF,,Reed Harris,WR,Arizona State,Keenan Allen,19,22,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+Draft Wire (Curt Popejoy),2026-12-19,64,33,Miami Dolphins,MIA,,Darian Mensah,QB,Miami,Malik Willis,59,28,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+Draft Wire (Curt Popejoy),2026-12-19,64,34,Los Angeles Chargers,LAC,,Deuce Alexander,WR,Ole Miss,Quentin Johnston,15,26,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+Draft Wire (Curt Popejoy),2026-12-19,64,38,Baltimore Ravens,BAL,,Luke Reynolds,TE,Virginia Tech,Mark Andrews,15,3,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+Draft Wire (Curt Popejoy),2026-12-19,64,41,Arizona Cardinals,ARI,,Trinidad Chambliss,QB,Ole Miss,Carson Beck,32,30,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+Draft Wire (Curt Popejoy),2026-12-19,64,42,Indianapolis Colts,IND,,Cam Coleman,WR,Texas,Laquon Treadwell,15,32,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+Draft Wire (Curt Popejoy),2026-12-19,64,47,Washington Commanders,WAS,,KJ Duff,WR,Rutgers,Stefon Diggs,21,24,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+Draft Wire (Curt Popejoy),2026-12-19,64,48,Los Angeles Rams,LAR,,Ryan Coleman-Williams,WR,Alabama,,,,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+Draft Wire (Curt Popejoy),2026-12-19,64,63,Tennessee Titans,TEN,,Wayshawn Parker,RB,Utah,Tony Pollard,74,23,https://sports.yahoo.com/nfl/articles/2027-n2027-nfl-mock-draft-120348413.html
+WalterFootball,2026-12-23,32,1,Miami Dolphins,MIA,,Drew Mestemaker,QB,Oklahoma State,Malik Willis,59,28,https://walterfootball.com/draft2027.php
+WalterFootball,2026-12-23,32,2,Los Angeles Chargers,LAC,,Jeremiah Smith,WR,Ohio State,Quentin Johnston,15,26,https://walterfootball.com/draft2027.php
+WalterFootball,2026-12-23,32,4,New York Jets,NYJ,,CJ Carr,QB,Notre Dame,Geno Smith,89,25,https://walterfootball.com/draft2027.php
+WalterFootball,2026-12-23,32,7,Arizona Cardinals,ARI,,Darian Mensah,QB,Miami,Carson Beck,32,30,https://walterfootball.com/draft2027.php
+WalterFootball,2026-12-23,32,8,Atlanta Falcons,ATL,,Charlie Becker,WR,Indiana,Drake London,25,1,https://walterfootball.com/draft2027.php
+WalterFootball,2026-12-23,32,13,Las Vegas Raiders,LV,,Reed Harris,WR,Arizona State,Tre Tucker,17,31,https://walterfootball.com/draft2027.php
+WalterFootball,2026-12-23,32,19,Carolina Panthers,CAR,,Trey'Dez Green,TE,LSU,Tommy Tremble,12,8,https://walterfootball.com/draft2027.php
+WalterFootball,2026-12-23,32,21,Pittsburgh Steelers,PIT,,Austin Simmons,QB,Missouri,Aaron Rodgers,70,11,https://walterfootball.com/draft2027.php
+WalterFootball,2026-12-23,32,22,New York Giants,NYG,,Jadan Baugh,RB,Florida,Cam Skattebo,43,13,https://walterfootball.com/draft2027.php
+WalterFootball,2026-12-23,32,23,Kansas City Chiefs,KC,,Nick Marsh,WR,Indiana,Josh Downs,17,13,https://walterfootball.com/draft2027.php
+WalterFootball,2026-12-23,32,24,Seattle Seahawks,SEA,,Jackson Harris,WR,LSU,Jaxon Smith-Njigba,37,29,https://walterfootball.com/draft2027.php
+WalterFootball,2026-12-23,32,27,Minnesota Vikings,MIN,,Jamari Johnson,TE,Oregon,T.J. Hockenson,18,2,https://walterfootball.com/draft2027.php
+ESPN (Field Yates),2026-12-16,32,1,Miami Dolphins,MIA,,Drew Mestemaker,QB,Oklahoma State,Malik Willis,59,28,https://www.espn.com/nfl/draft2027/story/_/id/50792623/2027-nfl-mock-draft-yates-32-first-round-predictions
+ESPN (Field Yates),2026-12-16,32,2,Los Angeles Chargers,LAC,,Jeremiah Smith,WR,Ohio State,Quentin Johnston,15,26,https://www.espn.com/nfl/draft2027/story/_/id/50792623/2027-nfl-mock-draft-yates-32-first-round-predictions
+ESPN (Field Yates),2026-12-16,32,5,Atlanta Falcons,ATL,,CJ Carr,QB,Notre Dame,Daniel Jones,46,1,https://www.espn.com/nfl/draft2027/story/_/id/50792623/2027-nfl-mock-draft-yates-32-first-round-predictions
+ESPN (Field Yates),2026-12-16,32,7,New York Jets,NYJ,via IND,Darian Mensah,QB,Miami,Geno Smith,89,25,https://www.espn.com/nfl/draft2027/story/_/id/50792623/2027-nfl-mock-draft-yates-32-first-round-predictions
+ESPN (Field Yates),2026-12-16,32,10,Arizona Cardinals,ARI,,Austin Simmons,QB,Missouri,Carson Beck,32,30,https://www.espn.com/nfl/draft2027/story/_/id/50792623/2027-nfl-mock-draft-yates-32-first-round-predictions
+ESPN (Field Yates),2026-12-16,32,13,Las Vegas Raiders,LV,,Charlie Becker,WR,Indiana,Tre Tucker,17,31,https://www.espn.com/nfl/draft2027/story/_/id/50792623/2027-nfl-mock-draft-yates-32-first-round-predictions
+ESPN (Field Yates),2026-12-16,32,15,Washington Commanders,WAS,,Jackson Harris,WR,LSU,Stefon Diggs,21,24,https://www.espn.com/nfl/draft2027/story/_/id/50792623/2027-nfl-mock-draft-yates-32-first-round-predictions
+ESPN (Field Yates),2026-12-16,32,24,Cincinnati Bengals,CIN,,Jadan Baugh,RB,Florida,Chase Brown,48,29,https://www.espn.com/nfl/draft2027/story/_/id/50792623/2027-nfl-mock-draft-yates-32-first-round-predictions
+ESPN (Field Yates),2026-12-16,32,32,San Francisco 49ers,SF,,Nick Marsh,WR,Indiana,Keenan Allen,19,22,https://www.espn.com/nfl/draft2027/story/_/id/50792623/2027-nfl-mock-draft-yates-32-first-round-predictions

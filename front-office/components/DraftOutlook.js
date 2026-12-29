@@ -36,7 +36,10 @@ export default function DraftOutlook({ x, data }) {
         <div>
           <small>Landing spot</small>
           <b style={{ fontSize: "1.1rem" }}>{team ? team.team : "No team yet"}</b>
-          <span>{team ? `Jordan Reid mock, pick ${x.mockPick.pick}${team.via ? ` · ${team.via}` : ""}` : x.mockPick ? `Reid mock has him at ${x.mockPick.pick} to ${x.mockPick.team}, well above the other boards` : "No mock team near this pick"}</span>
+          <span>
+            {team ? `${x.mockPick.source} mock, pick ${x.mockPick.pick}${team.via ? ` · ${team.via}` : ""}` : x.mockPick ? `${x.mockPick.source} has him at ${x.mockPick.pick} to the ${x.mockPick.team}, far from his projection` : "No mock team near this pick"}
+            {x.mockRange && ` · in ${x.mockRange.n} of ${x.mockRange.of} mocks${x.mockRange.of < x.mockRange.all ? " that go that deep" : ""}${x.mockRange.n > 1 ? `, picks ${x.mockRange.lo}–${x.mockRange.hi}` : ""}`}
+          </span>
         </div>
         <div>
           <small>Early production</small>

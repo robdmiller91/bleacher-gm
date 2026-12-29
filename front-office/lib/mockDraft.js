@@ -99,6 +99,19 @@ export const pickLabel = (c) => `${c.round}.${c.inRound}`;
 // Projected NFL picks up to here (the end of round 3) count as a late riser when no rookie board lists them.
 const RISER_MAX_PICK = 100;
 
+// Draft-capital nudge: the rookie boards were mostly written against the NFL projection at the last
+// refresh (Prior Pick in draft_consensus_<year>.csv). When a player's projected pick has moved since,
+// his board spot moves by (now / then) ^ CAPITAL_POWER, held within CAPITAL_CAP either way, so a jump
+// from pick 30 to 15 lifts a No. 20 board spot to about 17.5. Fantasy boards follow draft capital, but
+// partly, and some boards were refreshed after the mocks moved, so the nudge is kept small.
+const CAPITAL_POWER = 0.2;
+const CAPITAL_CAP = 0.12;
+export function capitalNudge(x) {
+  if (!x?.projPick || !x.priorPick || x.projPick > RISER_MAX_PICK * 2) return 1;
+  const f = (x.projPick / x.priorPick) ** CAPITAL_POWER;
+  return Math.min(1 + CAPITAL_CAP, Math.max(1 - CAPITAL_CAP, f));
+}
+
 // The draft pool: the graded class, then everyone else on the outside rookie boards, then anything
 // added by hand. Each player gets an ADP for the chosen rankings and scoring.
 export function buildPool({ prospects: graded, boards = [], idp = [], custom, espnIds = {} }, s) {
@@ -147,7 +160,7 @@ export function buildPool({ prospects: graded, boards = [], idp = [], custom, es
   // Players without the chosen ranking keep their place behind those who have one.
   const base = list.map((p, i) => ({ p, i }));
   const rankOf = {
-    consensus: (p) => p.cons ?? riserRank(p),
+    consensus: (p) => (p.cons != null ? p.cons * capitalNudge(p.x) : riserRank(p)),
     nfl: (p) => p.nfl,
     bgm: (p) => (p.bgm == null ? null : 1000 - p.bgm),
   }[s.rankings] || ((p) => p.cons);
