@@ -267,7 +267,8 @@ const BRACKETS = {
 // returns each team's final place. Teams knocked out without a placement game rank by the round they
 // reached, then by seed. `low` plays a toilet bowl: the lower score advances (Sleeper records it as the
 // match's `w`), and place 1 is last place.
-function playBracket(bracket, seedOf, strength, rand, low = false) {
+// `decided(game, a, b)` returns the winner of a game already played but not yet marked in Sleeper's bracket.
+function playBracket(bracket, seedOf, strength, rand, low = false, decided = null) {
   const won = {};
   const lost = {};
   const place = {};
@@ -285,6 +286,7 @@ function playBracket(bracket, seedOf, strength, rand, low = false) {
     reached[a] = Math.max(reached[a] || 0, g.r);
     reached[b] = Math.max(reached[b] || 0, g.r);
     let w = g.w != null ? Number(g.w) : null;
+    if (w !== a && w !== b) w = decided?.(g, a, b) ?? null;
     if (w !== a && w !== b) {
       const sa = gauss(strength[a]?.mean ?? 100, strength[a]?.sd ?? 25, rand);
       const sb = gauss(strength[b]?.mean ?? 100, strength[b]?.sd ?? 25, rand);
@@ -317,7 +319,7 @@ function playBracket(bracket, seedOf, strength, rand, low = false) {
 // Returns the order (first pick first), each team's average slot, the slots it lands in 80% of the time,
 // and each team's season odds (playoff and title %, projected wins, most likely regular-season finish).
 export function projectDraftOrder({
-  teams, weekly, currentWeek, playoffWeekStart, playoffTeams, bracket = [], losersBracket = [], toiletBowl = true, seed = "", trials = 4000,
+  teams, weekly, currentWeek, playoffWeekStart, playoffTeams, bracket = [], losersBracket = [], toiletBowl = true, seed = "", trials = 4000, playoffPoints = {},
 }) {
   const n = teams.length;
   const ids = teams.map((t) => t.rosterId);
@@ -339,6 +341,16 @@ export function projectDraftOrder({
     return tmpl.map((g) => ({ ...g, t1: typeof g.t1 === "number" ? bySeed[g.t1] : g.t1, t2: typeof g.t2 === "number" ? bySeed[g.t2] : g.t2 }));
   };
   const template = BRACKETS[P];
+  // Sleeper fills in a bracket's winners a day or two after the week; until then a game whose week is
+  // already scored (`playoffPoints`: week -> roster -> points) counts as played. Round r is played in
+  // week playoffWeekStart + r - 1. In a toilet bowl (`low`) the lower score advances.
+  const decidedBy = (low) => (g, a, b) => {
+    const pts = playoffPoints[playoffWeekStart + g.r - 1];
+    const pa = pts?.[a];
+    const pb = pts?.[b];
+    if (!(pa > 0) || !(pb > 0) || pa === pb) return null;
+    return pa > pb !== low ? a : b;
+  };
   const rand = seededRandom(seed);
   const counts = Object.fromEntries(ids.map((rid) => [rid, Array(n + 1).fill(0)]));
   // Season odds from the same simulations: playoffs, title, final wins and regular-season finish.
@@ -364,14 +376,14 @@ export function projectDraftOrder({
     const inField = new Set(field);
     const seedOf = Object.fromEntries(ranked.filter((rid) => inField.has(rid)).map((rid, k) => [rid, k + 1]));
     let place;
-    if (useReal) place = playBracket(real, seedOf, strength, rand);
+    if (useReal) place = playBracket(real, seedOf, strength, rand, false, decidedBy(false));
     else if (template) place = playBracket(fromTemplate(template, seedOf), seedOf, strength, rand);
     else place = seedOf; // other playoff sizes: finish in seed order
     const out = ranked.filter((rid) => !inField.has(rid)).reverse(); // worst record first
     if (toiletBowl && out.length > 1) {
       const tSeed = Object.fromEntries(out.map((rid, k) => [rid, k + 1]));
       const tmpl = BRACKETS[out.length];
-      const tp = useRealToilet ? playBracket(realToilet, tSeed, strength, rand, true)
+      const tp = useRealToilet ? playBracket(realToilet, tSeed, strength, rand, true, decidedBy(true))
         : tmpl ? playBracket(fromTemplate(tmpl, tSeed), tSeed, strength, rand, true) : null;
       const last = tp ? out.find((rid) => tp[rid] === 1) : null;
       if (last != null) out.splice(out.indexOf(last), 1), out.unshift(last);

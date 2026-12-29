@@ -329,9 +329,18 @@ export async function buildLeague(leagueId, userId) {
   // current standings (projectDraftOrder in lib/model.js). Teams that miss the playoffs pick first,
   // worst record first, except that last place in the toilet bowl picks 1.01; playoff teams pick by
   // where they finish, the champion last.
+  // Scores from playoff weeks that are already final, so games Sleeper hasn't marked in its brackets yet count.
+  const lastScored = Number(settings.last_scored_leg) || 0;
+  const bracketRounds = Math.max(0, ...[...winnersBracket, ...losersBracket].map((g) => Number(g?.r) || 0));
+  const playoffWeeks = Array.from({ length: bracketRounds }, (_, i) => playoffWeekStart + i).filter((w) => w <= lastScored);
+  const playoffPoints = {};
+  await Promise.all(playoffWeeks.map(async (w) => {
+    const ms = await safeJSON(`${base}/matchups/${w}`, []);
+    playoffPoints[w] = Object.fromEntries((Array.isArray(ms) ? ms : []).map((m) => [Number(m.roster_id), Number(m.points) || 0]));
+  }));
   const projection = projectDraftOrder({
     teams: teamsBase, weekly, currentWeek, playoffWeekStart, playoffTeams,
-    bracket: winnersBracket, losersBracket, seed: `${leagueId}|${season}|${currentWeek}`,
+    bracket: winnersBracket, losersBracket, playoffPoints, seed: `${leagueId}|${season}|${currentWeek}|${lastScored}`,
   });
   const estimateOrder = projection.order;
   const slotOrder = (s) => {
