@@ -4,8 +4,8 @@
 //   Market (MARKET_W): where the fantasy rookie boards and mocks take him (the 1QB consensus from
 //     lib/rookieBoards.js, the same order the mock draft uses). Rookie-draft value falls off fast, so
 //     a spot is worth 0.5 ^ ((spot − 1) / 12): 1.01 = 1, 2.01 = 0.5, 3.01 = 0.25.
-//   Ceiling (CEILING_W): how often his closest past profiles at the position (by college production
-//     grades, not draft slot) had a top-12 season in their first four NFL years.
+//   Ceiling (CEILING_W): how often his closest past players at the position (by college production
+//     grades and by how highly they were valued; see comps) had a top-12 season in four NFL years.
 //   Floor (FLOOR_W): how often those same comps avoided a bust (a season inside FLOOR_MISS).
 //
 // The NFL draft slot is left out on purpose: it drives the Alpha Finder and the landing spot, not
@@ -24,19 +24,33 @@ const MISS = 99;
 
 const quantile = (sorted, q) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.round(q * (sorted.length - 1))))];
 
-// Profile comps: past players at the position with a finished four-year window, closest by the
-// college grades both players have (same distance as closestProfiles in lib/prospects.js).
-function profileComps(x, done, n) {
+// Comps: past players at the position with a finished four-year window, closest by the college grades
+// both players have and by how highly they were valued. The value match stops a likely early pick being
+// compared with seventh-rounders who never got a real chance. For past players it's their place among
+// the skill players taken in their draft (the 6th QB/RB/WR/TE off the board was worth about a 1.06
+// rookie pick); for the prospect it's his rookie-market spot. A factor of two apart in that order
+// counts like one grade point of college profile. The NFL projection for the coming class isn't used.
+const VALUE_SCALE = 1 / Math.LN2;
+function comps(x, done, spot, n) {
   return done
     .filter((y) => y.pos === x.pos && y.draftYear !== x.draftYear)
     .map((y) => {
       const keys = Object.keys(x.grades).filter((k) => x.grades[k] != null && y.grades[k] != null);
-      const d = keys.length >= 3 ? Math.sqrt(keys.reduce((s, k) => s + (x.grades[k] - y.grades[k]) ** 2, 0) / keys.length) : 99;
-      return { y, d };
+      if (keys.length < 3) return null;
+      const dp = Math.sqrt(keys.reduce((s, k) => s + (x.grades[k] - y.grades[k]) ** 2, 0) / keys.length);
+      const dv = y.skillOrder ? VALUE_SCALE * Math.abs(Math.log(spot) - Math.log(y.skillOrder)) : 3;
+      return { y, d: Math.sqrt(dp * dp + dv * dv) };
     })
-    .filter((c) => c.d < 99)
+    .filter(Boolean)
     .sort((a, b) => a.d - b.d)
     .slice(0, n);
+}
+
+// Each past player's place among the QBs, RBs, WRs and TEs taken in his draft.
+function setSkillOrder(history) {
+  const byYear = {};
+  for (const y of history) if (y.pick != null) (byYear[y.draftYear] ||= []).push(y);
+  for (const list of Object.values(byYear)) list.sort((a, b) => a.pick - b.pick).forEach((y, i) => (y.skillOrder = i + 1));
 }
 
 export const finishLabel = (pos, f) => (f == null || f >= MISS ? "Bust" : `${pos}${f}`);
@@ -44,6 +58,7 @@ export const finishLabel = (pos, f) => (f == null || f >= MISS ? "Bust" : `${pos
 // boardRows: mergeBoards() output for the rookie boards (snapshot or live). Sets x.dv on each prospect:
 // { value, market: { spot, score }, ceiling: { finish, rate }, floor: { finish, rate }, comps: n }.
 export function attachDynastyValue(prospects, history, boardRows = []) {
+  setSkillOrder(history);
   const done = history.filter((y) => y.outcome?.complete);
   const cons = boardConsensus(boardRows, false);
   const spotOf = {};
@@ -56,16 +71,17 @@ export function attachDynastyValue(prospects, history, boardRows = []) {
   for (const x of prospects) {
     const k = key(x.name);
     const spot = spotOf[alias[k] || k] ?? null;
-    const comps = profileComps(x, done, DV_COMPS);
-    const w = comps.map((c) => 1 / (0.25 + c.d));
+    const near = comps(x, done, spot ?? deepest + 6, DV_COMPS);
+    const w = near.map((c) => 1 / (0.25 + c.d));
     const W = w.reduce((a, b) => a + b, 0) || 1;
-    const rate = (hit) => comps.reduce((t, c, i) => t + (hit(c.y.outcome.best4) ? w[i] : 0), 0) / W;
-    const finishes = comps.map((c) => c.y.outcome.best4 ?? MISS).sort((a, b) => a - b);
+    const rate = (hit) => near.reduce((t, c, i) => t + (hit(c.y.outcome.best4) ? w[i] : 0), 0) / W;
+    const finishes = near.map((c) => c.y.outcome.best4 ?? MISS).sort((a, b) => a - b);
     x.dv = {
       market: { spot, score: 0.5 ** (((spot ?? deepest + 6) - 1) / MARKET_HALF) },
-      ceiling: { finish: finishes.length ? quantile(finishes, 0.1) : null, rate: comps.length ? rate((b) => b != null && b <= 12) : 0 },
-      floor: { finish: finishes.length ? quantile(finishes, 2 / 3) : null, rate: comps.length ? rate((b) => b != null && b <= FLOOR_MISS[x.pos]) : 0 },
-      comps: comps.length,
+      ceiling: { finish: finishes.length ? quantile(finishes, 0.1) : null, rate: near.length ? rate((b) => b != null && b <= 12) : 0 },
+      floor: { finish: finishes.length ? quantile(finishes, 2 / 3) : null, rate: near.length ? rate((b) => b != null && b <= FLOOR_MISS[x.pos]) : 0 },
+      comps: near.length,
+      compList: near.map((c) => ({ id: c.y.id, name: c.y.name, draftYear: c.y.draftYear, pick: c.y.pick, best4: c.y.outcome.best4 ?? null })),
     };
   }
   // Ceiling and floor rates are scaled to the best at the same position in the class, so the market

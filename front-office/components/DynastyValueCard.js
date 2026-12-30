@@ -40,7 +40,7 @@ export default function DynastyValueCard({ x }) {
         <div>
           <small>Ceiling</small>
           <b>{finishLabel(x.pos, ceiling.finish)}</b>
-          <span>{pct(ceiling.rate)} of his {comps} closest past profiles had a top-12 season</span>
+          <span>{pct(ceiling.rate)} of his {comps} closest past players had a top-12 season</span>
         </div>
         <div>
           <small>Floor</small>
@@ -48,6 +48,12 @@ export default function DynastyValueCard({ x }) {
           <span>{pct(floor.rate)} avoided a bust in four NFL seasons</span>
         </div>
       </div>
+      {x.dv.compList?.length > 0 && (
+        <p className="small" style={{ margin: 0, padding: "0 1.1rem 0.6rem" }}>
+          <span className="muted">Closest past players (best finish in 4 years): </span>
+          {x.dv.compList.slice(0, 8).map((c) => `${c.name} ${c.best4 ? `${x.pos}${c.best4}` : "no finish"}`).join(" · ")}
+        </p>
+      )}
       <p className="muted small" style={{ margin: 0, padding: "0 1.1rem 1.1rem" }}>
         {fit
           ? <>Landing spot ({x.mockPick?.source} mock): <b className={`dv-fit ${fit.tone}`}>{fit.text}</b>. {x.landing.leader} had {x.landing.share}% of the {x.landing.team}&rsquo; {x.pos === "QB" ? "pass attempts" : x.pos === "RB" ? "carries" : "targets"} in 2026, and they rank No. {x.landing.volumeRank} in {VOLUME[x.pos]}.</>
