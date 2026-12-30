@@ -1441,6 +1441,20 @@ a.md-pl-name:hover { color: var(--accent); }
 .do-tiles span { font-size: 0.74rem; color: var(--muted); }
 @media (max-width: 900px) { .do-tiles { grid-template-columns: 1fr; } }
 
+/* ---------- Dynasty Nerds takes (writers' notes, fetched from their player page) ---------- */
+.dn-card { padding: 0; overflow: hidden; }
+.dn-card .px-panel-head a { font-size: 0.74rem; font-weight: 700; color: var(--muted); }
+.dn-pad { margin: 0; padding: 0 1.1rem 1.1rem; }
+.dn-takes { display: grid; gap: 0.6rem; padding: 0 1.1rem 1.1rem; }
+.dn-take { padding: 0.8rem 1rem; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); min-width: 0; }
+.dn-take-head { display: flex; gap: 0.7rem; align-items: center; margin-bottom: 0.45rem; }
+.dn-take-head a, .dn-take-head b { display: block; font-size: 0.82rem; font-weight: 800; color: inherit; }
+.dn-take-head small { display: block; font-size: 0.72rem; color: var(--muted); }
+.dn-spot { flex: none; min-width: 3rem; text-align: center; padding: 0.3rem 0.5rem; border-radius: 8px; font-weight: 800; font-variant-numeric: tabular-nums; background: var(--surface-2); }
+.dn-take p { margin: 0.35rem 0 0; font-size: 0.86rem; line-height: 1.5; }
+.dn-more { justify-self: start; background: none; border: 1px solid var(--border); border-radius: 8px; padding: 0.35rem 0.8rem; font-size: 0.78rem; font-weight: 700; color: inherit; cursor: pointer; }
+.dn-credit { margin: 0; }
+
 /* Movement since the last data refresh (class sheet Move column, board tiles, report card). */
 .px-move { display: inline-block; padding: 0.1rem 0.4rem; border-radius: 6px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; background: var(--surface-2); color: var(--muted); }
 .px-move.up { background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); }

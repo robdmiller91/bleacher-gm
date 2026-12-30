@@ -8,6 +8,7 @@ import { closestProfiles, espnUrl } from "@/lib/prospects";
 import { BOARD_SOURCES } from "@/lib/rookieBoards";
 import { IDP_POSITIONS } from "@/lib/mockDraft";
 import DraftOutlook from "./DraftOutlook";
+import DnTakes from "./DnTakes";
 
 const initials = (name) => name.replace(/\b(Jr|Sr|II|III|IV)\.?$/i, "").trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("");
 const schoolAbbr = (school) => (school || "").split(/\s+/).map((w) => w[0]).join("").slice(0, 3).toUpperCase();
@@ -155,6 +156,7 @@ export default function ProspectModal({ p, data, pool, espnId, side, status, tea
                       {prospectBio(x).map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}
                     </div>
                     <DraftOutlook x={x} data={data} />
+                    <DnTakes x={x} />
                     <HypePanel x={x} hypeCard={data.hypeCard} />
                     <CompPanel x={x} history={data.history} onOpen={openComp} />
                     <div className="px-two">

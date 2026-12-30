@@ -9,8 +9,8 @@
 export const BOARD_SOURCES = [
   { key: "nflmdd", label: "NFL Mock Draft DB", sub: "Fantasy rookie rankings · 1QB", sf: false, live: true, daily: true, asOf: "2026-11-01",
     url: "https://www.nflmockdraftdatabase.com/fantasy-rookie-rankings-2027" },
-  { key: "dn", label: "Dynasty Nerds", sub: "1QB rookie mock 3.0", sf: false, live: true, mock: true, asOf: "2026-11-01",
-    url: "https://www.dynastynerds.com/mock/2027-1qb-rookie-mock-draft-3-0/" },
+  { key: "dn", label: "Dynasty Nerds", sub: "1QB rookie mock 4.0, 4 rounds (22 Dec)", sf: false, live: false, mock: true, asOf: "2026-12-22",
+    url: "https://www.dynastynerds.com/mock-draft/rookie/1qb/" },
   { key: "fbg", label: "Footballguys", sub: "SF big board v4.1 (Kashuba)", sf: true, live: false, asOf: "2026-10-28",
     url: "https://www.footballguys.com/article/2027-dynasty-rookie-rankings-big-board-v41" },
   { key: "bb1", label: "The Big Board", sub: "1QB rookie rankings (11 Dec)", sf: false, live: false, asOf: "2026-12-11",

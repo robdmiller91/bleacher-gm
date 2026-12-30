@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Pos } from "./ui";
 import DraftOutlook from "./DraftOutlook";
+import DnTakes from "./DnTakes";
 import { LAST_PICK } from "@/lib/prospectTrend";
 import { fmt, heightLabel } from "@/lib/model";
 import {
@@ -826,6 +827,7 @@ export function ReportCard({ x, classList, history, hitRates, tierHits, hypeCard
       </div>
 
       <DraftOutlook x={x} data={{ hitRates, tierHits }} />
+      <DnTakes x={x} />
 
       <div className="px-two">
         <GradesPanel x={x} />
