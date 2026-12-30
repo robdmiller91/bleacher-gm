@@ -119,9 +119,8 @@ export default function ProspectModal({ p, data, pool, espnId, side, status, tea
                 {x && <span>Age {x.draftAge.toFixed(1)} on draft day</span>}
               </div>
               <div className="hero-stats">
-                {x?.dv && <div><small>Dynasty Value</small><b>{x.dv.value.toFixed(1)}</b></div>}
-                <div><small>BGM Overall</small><b>{x ? x.overall.toFixed(1) : "—"}</b></div>
-                <div><small>{p.pos} Grade</small><b>{x ? x.grade.toFixed(2) : "—"}</b></div>
+                <div><small>BGM Value</small><b>{x?.dv ? x.dv.value.toFixed(1) : "—"}</b></div>
+                <div><small>College Score</small><b>{x?.college != null ? x.college.toFixed(1) : "—"}</b></div>
                 <div><small>Class Rank</small><b>{x ? `${x.pos}${x.posRank}` : idp && p.idpRank ? `${p.pos}${p.idpRank}` : "—"}</b></div>
                 <div><small>Mock ADP</small><b>{p.adp ?? "—"}</b></div>
                 <div><small>Consensus</small><b>{p.cons ?? "—"}</b></div>

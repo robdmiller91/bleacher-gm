@@ -386,7 +386,59 @@ export function applyDynastyValue(prospects, history, boardRows) {
     x.slot = `${Math.floor(i / 12) + 1}.${String((i % 12) + 1).padStart(2, "0")}`;
     x.classTier = Math.max(1, 1 + Math.floor((prospects[0].dv.value - x.dv.value) / DV_TIER_STEP));
   });
+  attachCollegeScore([...prospects, ...history]);
+  // The coming class's tier badge and Model vs Hype run on BGM Value and the rookie market. The grade
+  // tier stays as gradeTier: the tier hit-rate panels compare it with past players graded the same way.
+  const listed = prospects.filter((x) => x.dv.market.spot);
+  [...listed].sort((a, b) => b.college - a.college).forEach((x, i) => (x.collegeRank = i + 1));
+  for (const x of prospects) {
+    x.gradeTier = x.tier;
+    x.tier = valueTier(x.dv.value);
+    x.hype = marketHype(x);
+  }
   return prospects;
+}
+
+// College Score: the production profile alone (no draft capital), as a percentile among every prospect
+// at the position, past classes included. 0-100, like the other scores.
+export function attachCollegeScore(all) {
+  for (const P of Object.keys(METRICS)) {
+    const v = all.filter((x) => x.pos === P).map((x) => x.profile).sort((a, b) => a - b);
+    for (const x of all.filter((y) => y.pos === P)) {
+      let lo = 0;
+      let hi = v.length;
+      while (lo < hi) {
+        const m = (lo + hi) >> 1;
+        if (v[m] < x.profile) lo = m + 1;
+        else hi = m;
+      }
+      x.college = Math.round((1000 * lo) / Math.max(1, v.length - 1)) / 10;
+    }
+  }
+}
+
+// BGM Value tiers for the coming class (same names and colours as the grade tiers).
+const VALUE_CUTS = [90, 66, 55, 45, 35, 25, 15];
+const ELITE_VALUE = [82, 74];
+export function valueTier(value) {
+  const i = VALUE_CUTS.findIndex((cut) => value >= cut);
+  const tier = PROSPECT_TIERS[i === -1 ? PROSPECT_TIERS.length - 1 : i];
+  if (tier.key !== "Elite") return { ...tier, label: tier.key };
+  return { ...tier, label: value >= ELITE_VALUE[0] ? "Elite+" : value < ELITE_VALUE[1] ? "Elite Lite" : "Elite" };
+}
+
+// Model vs Hype for the coming class: his College Score rank among the players the rookie boards list,
+// against his rookie-market spot. Twice as high either way, and at least HYPE_SPOTS apart, flags a
+// disagreement (No. 8 against No. 2 among players who all grade 90+ is not a real split).
+const HYPE_SPOTS = 8;
+function marketHype(x) {
+  const spot = x.dv.market.spot;
+  if (!spot || !x.collegeRank) return { key: "aligned", label: "Unlisted", gap: 0, market: true };
+  const gap = Math.log2(x.collegeRank / spot);
+  if (Math.abs(x.collegeRank - spot) < HYPE_SPOTS) return { key: "aligned", label: "Aligned", gap: -gap, market: true };
+  if (gap <= -1) return { key: "model", label: "Model > hype", gap: -gap, market: true };
+  if (gap >= 1) return { key: "hype", label: "Hype > model", gap: -gap, market: true };
+  return { key: "aligned", label: "Aligned", gap: -gap, market: true };
 }
 
 // Tag each college season with the share of the same school's offense that went to other

@@ -23,7 +23,7 @@ export function draftedChance(rank) {
 // Top-12 season chance: past hit rates for his tier and for his projected round, weighted by
 // sample size; ± is a 95% interval on the combined sample.
 export function hitChance(x, hitRates, tierHits) {
-  const parts = [tierHits?.[x.pos]?.[x.tier.key], hitRates?.[x.pos]?.[x.round || "R6-7"]].filter((h) => h?.n);
+  const parts = [tierHits?.[x.pos]?.[(x.gradeTier || x.tier).key], hitRates?.[x.pos]?.[x.round || "R6-7"]].filter((h) => h?.n);
   const n = parts.reduce((s, h) => s + h.n, 0);
   if (!n) return null;
   const p = parts.reduce((s, h) => s + h.top12 * h.n, 0) / n / 100;

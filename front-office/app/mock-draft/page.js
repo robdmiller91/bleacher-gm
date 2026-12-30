@@ -984,7 +984,7 @@ export default function MockDraft() {
                   <th />
                   <th>TIER</th>
                   {[["cons", "CONS"], ["bgm", "BGM"], ["nfl", "NFL"], ["age", "AGE"]].map(([k, l]) => (
-                    <th key={k} className={`sortable${ui.sort === k ? " on" : ""}`} onClick={() => setU({ sort: k })} title={{ cons: "Consensus of the outside rookie boards (hover a number for each source)", bgm: "BGM Prospect Score (Overall)", nfl: "NFL big-board rank (projected draft capital)", age: "Age on draft day" }[k]}>
+                    <th key={k} className={`sortable${ui.sort === k ? " on" : ""}`} onClick={() => setU({ sort: k })} title={{ cons: "Consensus of the outside rookie boards (hover a number for each source)", bgm: "BGM Value: our dynasty value (rookie market, ceiling and floor)", nfl: "NFL big-board rank (projected draft capital)", age: "Age on draft day" }[k]}>
                       {l}
                     </th>
                   ))}
@@ -1194,7 +1194,7 @@ export default function MockDraft() {
       {summary && <DraftSummary league={league} summary={summary} onOpen={openProfile} />}
 
       <p className="muted small" style={{ marginTop: "1rem" }}>
-        Columns show each slot's original team; → means the pick was traded and shows the team that makes the selection. Pool: the graded {PROSPECT_CLASS} class (BGM Prospect Score) plus every player on the outside boards below. CONS blends them (superflex boards count fully in superflex leagues, 1QB boards in 1QB leagues); hover a CONS number to see each source. NFL is the projected NFL draft pick (median of four big boards and four recent mocks); defenders' NFL rank and the IDP pool come from the NFL Mock Draft DB consensus big board. Click any player to open their prospect window.
+        Columns show each slot's original team; → means the pick was traded and shows the team that makes the selection. Pool: the graded {PROSPECT_CLASS} class (BGM Value) plus every player on the outside boards below. CONS blends them (superflex boards count fully in superflex leagues, 1QB boards in 1QB leagues); hover a CONS number to see each source. NFL is the projected NFL draft pick (median of four big boards and four recent mocks); defenders' NFL rank and the IDP pool come from the NFL Mock Draft DB consensus big board. Click any player to open their prospect window.
         <br />
         Boards:{" "}
         {BOARD_SOURCES.map((b, i) => (

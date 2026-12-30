@@ -136,10 +136,10 @@ export function leagueSummaryText(data, { prospects = [], prospectClass, questio
     for (const [season, bySlot] of slots) out.push(`${season}: ${Object.entries(bySlot).map(([s, v]) => `${s} = ${v}`).join(", ")}`);
     out.push("(Future slots are projected by simulating the rest of the season and the playoffs: non-playoff teams pick first by record, playoff teams by finish.)");
   }
-  const top = prospects.filter((x) => x.draftYear === prospectClass).sort((a, b) => b.z - a.z).slice(0, 24);
+  const top = prospects.filter((x) => x.draftYear === prospectClass).sort((a, b) => (a.dv && b.dv ? a.rank - b.rank : b.z - a.z)).slice(0, 24);
   if (top.length) {
-    out.push("", `## Top ${prospectClass} rookie prospects (BGM Prospect Score)`);
-    top.forEach((x, i) => out.push(`${i + 1}. ${x.name}, ${x.pos}, ${x.school}: ${x.tier.label}, overall ${x.overall.toFixed(1)}`));
+    out.push("", `## Top ${prospectClass} rookie prospects (BGM Value)`);
+    top.forEach((x, i) => out.push(`${i + 1}. ${x.name}, ${x.pos}, ${x.school}: ${x.tier.label}${x.dv ? `, BGM Value ${x.dv.value.toFixed(1)}, College Score ${x.college.toFixed(1)}` : `, overall ${x.overall.toFixed(1)}`}`));
   }
   return out.join("\n");
 }

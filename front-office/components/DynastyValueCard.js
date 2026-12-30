@@ -25,12 +25,12 @@ export default function DynastyValueCard({ x }) {
   const pct = (r) => `${Math.round(r * 100)}%`;
   return (
     <div className="card do-card">
-      <div className="px-panel-head"><h3>Dynasty Value</h3><span>Class rank {x.rank} · {x.pos}{x.posRank}</span></div>
+      <div className="px-panel-head"><h3>BGM Value</h3><span>Class rank {x.rank} · {x.pos}{x.posRank}</span></div>
       <div className="do-tiles dv-tiles">
         <div>
-          <small>Dynasty value</small>
+          <small>BGM Value</small>
           <b style={{ color: "var(--good)" }}>{value.toFixed(1)}</b>
-          <span>Rookie slot {x.slot} · tier {x.classTier}</span>
+          <span>Rookie slot {x.slot} · College Score {x.college?.toFixed(1)}</span>
         </div>
         <div>
           <small>Rookie market</small>

@@ -14,7 +14,7 @@ export function brief(x) {
     id: x.id, name: x.name, pos: x.pos, school: x.school, class: x.draftYear,
     tier: x.tier.label, grade: round(x.grade), overall: round(x.overall, 1), z: round(x.z),
     posRankInClass: x.posRank,
-    ...(x.dv ? { dynastyValue: x.dv.value, classRank: x.rank, rookieMarketSpot: x.dv.market.spot ?? "not on the rookie boards", ceiling: `${finishLabel(x.pos, x.dv.ceiling.finish)} (${Math.round(x.dv.ceiling.rate * 100)}% of comps had a top-12 season)`, floor: `${finishLabel(x.pos, x.dv.floor.finish)} (${Math.round(x.dv.floor.rate * 100)}% of comps avoided a bust)` } : {}),
+    ...(x.dv ? { bgmValue: x.dv.value, collegeScore: x.college, classRank: x.rank, rookieMarketSpot: x.dv.market.spot ?? "not on the rookie boards", ceiling: `${finishLabel(x.pos, x.dv.ceiling.finish)} (${Math.round(x.dv.ceiling.rate * 100)}% of comps had a top-12 season)`, floor: `${finishLabel(x.pos, x.dv.floor.finish)} (${Math.round(x.dv.floor.rate * 100)}% of comps avoided a bust)` } : {}),
     draft: x.pick != null ? `Round ${x.draftRound}, pick ${x.pick}` : x.projPick > LAST_PICK ? `projected undrafted (No. ${x.projPick} on the big boards)` : x.projPick ? `projected pick ${x.projPick}${x.landing ? ` to the ${x.landing.team}` : ""}` : "unranked",
     nflOutcome: x.pick != null ? x.outcome.label.text : "not drafted yet",
   };
