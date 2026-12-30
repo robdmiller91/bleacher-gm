@@ -40,7 +40,7 @@ export const SCORING = [
 ];
 export const RANKINGS = [
   { key: "consensus", label: "Consensus", sub: "Rookie boards" },
-  { key: "bgm", label: "BGM Score", sub: "Our model" },
+  { key: "bgm", label: "BGM Value", sub: "Our dynasty value" },
   { key: "nfl", label: "NFL Board", sub: "Draft capital" },
 ];
 // noise is how many spots a CPU will reach past the best player available.
@@ -133,7 +133,7 @@ export function buildPool({ prospects: graded, boards = [], idp = [], custom, es
   };
   for (const x of prospects) {
     const b = onBoard[boardKey(x.name)];
-    add({ id: x.id, name: x.name, pos: x.pos, school: x.school, color: x.color, img: x.img, x, cons: b?.cons ?? null, nfl: x.projPick ?? b?.nfl ?? x.boardRank ?? null, bgm: x.overall, ranks: b?.ranks });
+    add({ id: x.id, name: x.name, pos: x.pos, school: x.school, color: x.color, img: x.img, x, cons: b?.cons ?? null, nfl: x.projPick ?? b?.nfl ?? x.boardRank ?? null, bgm: x.dv?.value ?? x.overall, ranks: b?.ranks });
   }
   for (const r of ranked) {
     if (gone.has(r.key)) continue;

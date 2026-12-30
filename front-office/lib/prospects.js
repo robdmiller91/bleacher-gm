@@ -5,6 +5,8 @@
 // starters. Every threshold below is a tunable judgement call, not a fitted model.
 
 import { parseCsv } from "./model";
+import { attachDynastyValue } from "./dynastyValue";
+import { mergeBoards } from "./rookieBoards";
 
 export const PROSPECT_CLASS = 2027;
 // A player going back to college isn't in this draft. Start his Notes in the prospects CSV with
@@ -365,6 +367,28 @@ function rankWithin(list) {
   return list;
 }
 
+// The coming class is ranked on dynasty value (lib/dynastyValue.js): rookie-market spot plus the
+// ceiling and floor of his closest past profiles. Past classes keep the grade order above, as they'd
+// have looked that spring. Class tiers step down every DV_TIER_STEP points of value.
+const DV_TIER_STEP = 7.5;
+export function applyDynastyValue(prospects, history, boardRows) {
+  attachDynastyValue(prospects, history, mergeBoards(boardRows || []));
+  // Players going back to school rank behind the whole class, since they aren't in this draft.
+  const order = (a, b) => isStaying(a.notes) - isStaying(b.notes) || b.dv.value - a.dv.value || b.z - a.z;
+  for (const P of Object.keys(METRICS)) {
+    prospects.filter((x) => x.pos === P).sort(order).forEach((x, i) => {
+      x.posRank = i + 1;
+    });
+  }
+  prospects.sort(order);
+  prospects.forEach((x, i) => {
+    x.rank = i + 1;
+    x.slot = `${Math.floor(i / 12) + 1}.${String((i % 12) + 1).padStart(2, "0")}`;
+    x.classTier = Math.max(1, 1 + Math.floor((prospects[0].dv.value - x.dv.value) / DV_TIER_STEP));
+  });
+  return prospects;
+}
+
 // Tag each college season with the share of the same school's offense that went to other
 // future picks in the same position group (rounds 1-3, or anyone in the coming class).
 const ROOM_GROUP = { WR: "rec", TE: "rec", RB: "rb" };
@@ -675,13 +699,14 @@ export function attachMoves(prospects, rows) {
 
 export async function loadProspectData() {
   const get = (f) => fetch(`/data/${f}`).then((r) => (r.ok ? r.text() : "")).then(parseCsv);
-  const [bio, seasons, hits, histBio, histSeasons, espn, mockRows, earlyRows, consensusRows, moveRows] = await Promise.all([
+  const [bio, seasons, hits, histBio, histSeasons, espn, mockRows, earlyRows, consensusRows, moveRows, boardRows] = await Promise.all([
     get(`prospects_${PROSPECT_CLASS}.csv`), get("prospect_seasons.csv"), get("prospect_hit_rates.csv"),
     get("prospect_history.csv"), get("prospect_history_seasons.csv"), get("espn_ids.csv"),
     get(`mock_picks_${PROSPECT_CLASS}.csv`), get("prospect_early_rates.csv"), get(`draft_consensus_${PROSPECT_CLASS}.csv`),
-    get(`prospect_moves_${PROSPECT_CLASS}.csv`),
+    get(`prospect_moves_${PROSPECT_CLASS}.csv`), get(`rookie_boards_${PROSPECT_CLASS}.csv`),
   ]);
   const { prospects, history } = buildAll(bio, seasons, histBio, histSeasons, Date.now(), mockRows, consensusRows);
+  applyDynastyValue(prospects, history, boardRows);
   for (const x of prospects) x.early = earlyOutlook(x.pos, x.projPick, earlyRows);
   attachMoves(prospects, moveRows);
   // Prospects (and past picks without a Sleeper headshot) show their ESPN college headshot and link to the profile.

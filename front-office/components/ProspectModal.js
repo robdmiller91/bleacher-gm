@@ -9,6 +9,7 @@ import { BOARD_SOURCES } from "@/lib/rookieBoards";
 import { IDP_POSITIONS } from "@/lib/mockDraft";
 import DraftOutlook from "./DraftOutlook";
 import DnTakes from "./DnTakes";
+import DynastyValueCard from "./DynastyValueCard";
 
 const initials = (name) => name.replace(/\b(Jr|Sr|II|III|IV)\.?$/i, "").trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("");
 const schoolAbbr = (school) => (school || "").split(/\s+/).map((w) => w[0]).join("").slice(0, 3).toUpperCase();
@@ -118,6 +119,7 @@ export default function ProspectModal({ p, data, pool, espnId, side, status, tea
                 {x && <span>Age {x.draftAge.toFixed(1)} on draft day</span>}
               </div>
               <div className="hero-stats">
+                {x?.dv && <div><small>Dynasty Value</small><b>{x.dv.value.toFixed(1)}</b></div>}
                 <div><small>BGM Overall</small><b>{x ? x.overall.toFixed(1) : "—"}</b></div>
                 <div><small>{p.pos} Grade</small><b>{x ? x.grade.toFixed(2) : "—"}</b></div>
                 <div><small>Class Rank</small><b>{x ? `${x.pos}${x.posRank}` : idp && p.idpRank ? `${p.pos}${p.idpRank}` : "—"}</b></div>
@@ -155,6 +157,7 @@ export default function ProspectModal({ p, data, pool, espnId, side, status, tea
                     <div className="px-bio" style={{ "--s": x.color }}>
                       {prospectBio(x).map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}
                     </div>
+                    <DynastyValueCard x={x} />
                     <DraftOutlook x={x} data={data} />
                     <DnTakes x={x} />
                     <HypePanel x={x} hypeCard={data.hypeCard} />

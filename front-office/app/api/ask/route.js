@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { parseCsv } from "@/lib/model";
-import { PROSPECT_CLASS, buildAll, buildHitRates, tierHitRates } from "@/lib/prospects";
+import { PROSPECT_CLASS, applyDynastyValue, buildAll, buildHitRates, tierHitRates } from "@/lib/prospects";
 import { brief, detail, findPlayers, rankPlayers, similarTo } from "@/lib/prospectQuery";
 import { draftPicks, findTeam, leagueOverview, leaguePlayers, teamDetail } from "@/lib/leagueQuery";
 import { buildLeague, isSleeperId } from "@/lib/sleeper";
@@ -34,18 +34,20 @@ async function loadData(origin) {
     if (!res.ok) throw new Error(`Couldn't load ${f}`);
     return parseCsv(await res.text());
   };
-  const [bio, seasons, hits, histBio, histSeasons, mockRows, consensusRows] = await Promise.all([
+  const [bio, seasons, hits, histBio, histSeasons, mockRows, consensusRows, boardRows] = await Promise.all([
     get(`prospects_${PROSPECT_CLASS}.csv`), get("prospect_seasons.csv"), get("prospect_hit_rates.csv"),
     get("prospect_history.csv"), get("prospect_history_seasons.csv"), get(`mock_picks_${PROSPECT_CLASS}.csv`), get(`draft_consensus_${PROSPECT_CLASS}.csv`),
+    get(`rookie_boards_${PROSPECT_CLASS}.csv`),
   ]);
   const { prospects, history } = buildAll(bio, seasons, histBio, histSeasons, Date.now(), mockRows, consensusRows);
+  applyDynastyValue(prospects, history, boardRows);
   cache = { all: [...prospects, ...history], hitRates: buildHitRates(hits), tierHits: tierHitRates(history) };
   return cache;
 }
 
 const SYSTEM = `You are the assistant for Bleacher GM, a dynasty fantasy football site. You answer questions about the user's Sleeper league (when one is connected) and about NFL draft prospects scored with the BGM Prospect Score.
 
-The model: each prospect gets 0-10 grades on college inputs (dominator rating, breakout age, yards per game, efficiency, draft age, size, speed score when a 40 time exists), averaged into a production profile. Position grade = production + a draft-capital boost (the big-board rank for the ${PROSPECT_CLASS} class, the actual pick for past classes), usually 8-15. Overall is the grade's percentile at the position (0-100). Z-score puts all positions on one scale and orders each class. Tiers, best to worst: Cornerstone, Elite (Elite+ / Elite / Elite Lite), Elite Upside, Upside, Upside Lite, Outlier, Outlier Lite, Purgatory. "Model vs hype" compares production with draft capital. NFL outcome is the best full-PPR positional finish in a player's first four seasons (WR1 = top 12, WR2 = top 24, WR3 = top 36).
+The model: each prospect gets 0-10 grades on college inputs (dominator rating, breakout age, yards per game, efficiency, draft age, size, speed score when a 40 time exists), averaged into a production profile. Position grade = production + a draft-capital boost (the big-board rank for the ${PROSPECT_CLASS} class, the actual pick for past classes), usually 8-15. Overall is the grade's percentile at the position (0-100). Z-score puts all positions on one scale and orders past classes. The ${PROSPECT_CLASS} class is ordered by Dynasty Value (0-100): its fantasy rookie-board spot (the 1QB consensus, 50%) combined with the ceiling (30%, how often his closest past college profiles had a top-12 season in four years) and floor (20%, how often they avoided a bust); the NFL draft slot is not part of it, though it still drives the Alpha Finder and landing spots. Tiers, best to worst: Cornerstone, Elite (Elite+ / Elite / Elite Lite), Elite Upside, Upside, Upside Lite, Outlier, Outlier Lite, Purgatory. "Model vs hype" compares production with draft capital. NFL outcome is the best full-PPR positional finish in a player's first four seasons (WR1 = top 12, WR2 = top 24, WR3 = top 36).
 
 The data covers the ${PROSPECT_CLASS} class (about 260 prospects, stats through mid-November 2026) and QBs, RBs, WRs and TEs drafted 2018-2026 with college stats on ESPN. The 2026 class has only part of its rookie NFL season, so its outcomes show as "Too early". PFF charting stats are not in the data.
 

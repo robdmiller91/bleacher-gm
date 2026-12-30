@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { Pos } from "./ui";
 import DraftOutlook from "./DraftOutlook";
 import DnTakes from "./DnTakes";
+import DynastyValueCard from "./DynastyValueCard";
+import { finishLabel } from "@/lib/dynastyValue";
 import { LAST_PICK } from "@/lib/prospectTrend";
 import { fmt, heightLabel } from "@/lib/model";
 import {
@@ -116,7 +118,7 @@ function BoardTile({ x, featured, onOpen }) {
     <button className={`px-tile${featured ? " featured" : ""}`} onClick={() => onOpen(x.id)}>
       <div className="px-tile-head" style={{ "--t": x.tier.color }}>
         <span>{shortName(x.name)}</span>
-        <b>{x.overall.toFixed(1)}{!isPast(x) && <MoveBadge x={x} mini />}</b>
+        <b>{(x.dv ? x.dv.value : x.overall).toFixed(1)}{!isPast(x) && <MoveBadge x={x} mini />}</b>
       </div>
       <div className="px-tile-body" style={{ "--s": x.color }}>
         <span className="px-tile-slot">{x.slot}</span>
@@ -211,6 +213,11 @@ const COL = {
   classTier: { key: "classTier", label: "Class Tier", get: (x) => x.classTier, show: (x) => x.classTier, asc: true },
   z: { key: "z", label: "Z-Score", get: (x) => x.z, show: (x) => <b className="px-num px-green">{x.z.toFixed(2)}</b> },
   overall: { key: "overall", label: "Overall", get: (x) => x.overall, show: (x) => <b className="px-num px-green">{x.overall.toFixed(1)}</b> },
+  // Dynasty value and its parts (coming class only; see lib/dynastyValue.js).
+  value: { key: "dvValue", label: "Dyn Value", get: (x) => x.dv?.value, show: (x) => (x.dv ? <b className="px-num px-green">{x.dv.value.toFixed(1)}</b> : "—") },
+  market: { key: "dvMarket", label: "Rookie Mkt", get: (x) => x.dv?.market.spot, show: (x) => (x.dv?.market.spot ? `#${x.dv.market.spot}` : "—"), asc: true },
+  dvCeil: { key: "dvCeil", label: "Ceiling", get: (x) => x.dv?.ceiling.rate, show: (x) => (x.dv ? <span className="px-nowrap" title={`${Math.round(x.dv.ceiling.rate * 100)}% of his ${x.dv.comps} closest past profiles had a top-12 season in four years`}>{finishLabel(x.pos, x.dv.ceiling.finish)} · {Math.round(x.dv.ceiling.rate * 100)}%</span> : "—") },
+  dvFloor: { key: "dvFloor", label: "Floor", get: (x) => x.dv?.floor.rate, show: (x) => (x.dv ? <span className="px-nowrap" title={`${Math.round(x.dv.floor.rate * 100)}% of his ${x.dv.comps} closest past profiles avoided a bust`}>{finishLabel(x.pos, x.dv.floor.finish)} · {Math.round(x.dv.floor.rate * 100)}%</span> : "—") },
   // Sorting on it (high first) lists the biggest risers since the last refresh.
   move: { key: "move", label: "Move", get: (x) => (x.move && !x.move.isNew ? x.move.dRank : null), show: (x) => <MoveBadge x={x} /> },
   grade: { key: "grade", label: "Grade", get: (x) => x.grade, show: (x) => <span className="px-green" style={{ fontWeight: 600 }}>{x.grade.toFixed(2)}</span> },
@@ -239,7 +246,7 @@ const COMPACT = {
   archetype: { key: "archetype", label: "Archetype", get: (x) => x.archetype, show: (x) => <span className="px-profile">{x.archetype}</span> },
   type: { key: "build", label: "Type", get: (x) => x.build, show: (x) => <span className="px-profile">{x.build}</span> },
 };
-const SHEET_COLS = [COL.pos, COL.tier, COL.classTier, COL.z, COL.overall, COL.move, COL.grade, COMPACT.size, COL.forty, COL.draftAge, COL.predraft, COMPACT.hype, COMPACT.archetype, COMPACT.type, COL.ceiling, COL.floor];
+const SHEET_COLS = [COL.pos, COL.tier, COL.classTier, COL.value, COL.market, COL.dvCeil, COL.dvFloor, COL.move, COL.overall, COL.grade, COMPACT.size, COL.forty, COL.draftAge, COL.predraft, COMPACT.hype, COMPACT.archetype, COMPACT.type, COL.ceiling, COL.floor];
 // Position rankings: every class at one position, by grade.
 const RANK_COLS = [COL.classRk, COL.tier, COL.overall, COL.move, COL.grade, COL.type, COL.archetype, COL.height, COL.weight, COL.forty, COL.draftAge, COL.predraft, COL.pick, COL.outcome, COL.ceiling, COL.floor];
 
@@ -806,8 +813,8 @@ export function ReportCard({ x, classList, history, hitRates, tierHits, hypeCard
               </span>
             </div>
             <div className="hl">
-              <small>Overall</small>
-              <b>{x.overall.toFixed(1)}</b>
+              <small>{x.dv ? "Dynasty Value" : "Overall"}</small>
+              <b>{(x.dv ? x.dv.value : x.overall).toFixed(1)}</b>
               {x.move && !x.move.isNew && (
                 <span className="px-strip-move" title={`Class rank ${x.move.rank} → ${x.rank}, Overall ${x.move.overall.toFixed(1)} → ${x.overall.toFixed(1)}`}>
                   <MoveBadge x={x} /> since {moveDate(x.move)}
@@ -815,7 +822,7 @@ export function ReportCard({ x, classList, history, hitRates, tierHits, hypeCard
               )}
             </div>
             <div><small>{x.pos} Grade</small><b>{x.grade.toFixed(2)}</b></div>
-            <div><small>Z-Score</small><b>{x.z.toFixed(2)}</b></div>
+            {x.dv ? <div><small>Overall</small><b>{x.overall.toFixed(1)}</b></div> : <div><small>Z-Score</small><b>{x.z.toFixed(2)}</b></div>}
             <div><small>Class Rank</small><b>{x.pos}{x.posRank}</b></div>
           </div>
           <div className="px-bio" style={{ "--s": x.color }}>
@@ -826,6 +833,7 @@ export function ReportCard({ x, classList, history, hitRates, tierHits, hypeCard
         </div>
       </div>
 
+      <DynastyValueCard x={x} />
       <DraftOutlook x={x} data={{ hitRates, tierHits }} />
       <DnTakes x={x} />
 
@@ -885,8 +893,10 @@ const GENERAL_TERMS = [
   ["Pre-draft grade", "Where the prospect is projected to go (or went): Top 10, 1st Round, 2nd Round, 3rd Round or Day 3."],
   ["Draft capital", `A 0–10 grade from draft position on a log scale: #1 = 10, #32 = 8, #64 = 6.5, #100 = 5, #150 = 3.5. The coming class uses its projected pick; past classes use the actual pick. Unranked prospects get the lowest grade. The DC boost is the grade points it adds.`],
   ["Overall", "The grade's percentile among every prospect at the position (0–100), so a 98.5 grades better than 98.5% of them."],
-  ["Z-score", "(Overall − 50) ÷ 28.8, which puts every position on one scale; TEs are discounted slightly. Class order and rookie slots run on it."],
-  ["Class tier", "Rookie-draft tiers within a class: a new tier every 0.05 of z-score down from the top."],
+  ["Dynasty value", "What the coming class runs on (0–100): the fantasy rookie-board spot (1QB consensus of the current boards and mocks, 50%), the ceiling (30%) and the floor (20%), as a weighted geometric mean, so a player no rookie board lists stays low. The NFL draft slot isn't part of it; it drives the Alpha Finder and landing spot."],
+  ["Ceiling / floor", "From his 20 closest past college profiles at the position (drafted 2018–2022, so each has four NFL seasons). Ceiling: the share with a top-12 season, and the finish the best tenth reached. Floor: the share that avoided a bust (no top-36 season for RB/WR, top-24 for QB/TE), and the finish two-thirds reached."],
+  ["Z-score", "(Overall − 50) ÷ 28.8, which puts every position on one scale; TEs are discounted slightly. Past classes are ordered on it."],
+  ["Class tier", "Rookie-draft tiers within a class: for the coming class a new tier every 7.5 points of dynasty value down from the top; for past classes every 0.05 of z-score."],
   ["Tier", `Cut on the position grade, best to worst: ${PROSPECT_TIERS.map((t) => t.key).join(", ")}. ${["QB", "RB", "WR", "TE"].map((p) => `${p} cuts: ${TIER_CUTS[p].join(" / ")}`).join(" · ")}.`],
   ["Crowded room", `When other future draft picks at the same position shared a player's college offense, his dominator is scaled up as if ${Math.round(ROOM_WEIGHT * 100)}% of their share had been his to win. This lifts receivers from loaded rooms (Alabama, Ohio State) and is measured, not hand-picked.`],
   ["Model vs hype", `Compares the production grade with the draft-capital grade. A gap of ${HYPE_GAP}+ either way flags where the model and the market disagree.`],
